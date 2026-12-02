@@ -105,5 +105,9 @@ print(report.to_markdown())                 # H0/H1, статистика, p, р
 | `tests/` | тесты | все, каждый к своим модулям |
 | `docs/` | prereg, отладочные рисунки, пилот | все |
 
-Дальше по плану появятся `calibration/` и `frey/` (B).
-
+Часть B после поправки 1: [`calibration/`](calibration/) подбирает форму доходностей при
+фиксированных a1=0.6, a2=30, v1=0.1; [`frey/`](frey/) считает локальную обратную связь.
+Результаты, F1/F2, λ, предварительное n₀ и команды воспроизведения:
+[`docs/calibration.md`](docs/calibration.md). Передача результатов команде:
+[`docs/B_HANDOFF.md`](docs/B_HANDOFF.md). Текст разделов отчёта:
+[`report/sections_B.md`](report/sections_B.md).

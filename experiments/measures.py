@@ -53,7 +53,10 @@ def dealer_stats(market: Market, start: int, stop: int) -> dict:
     info = market.simulator.info
     flows = info.flows[start:stop]
     dealer = np.array([f.get('Dealer', 0) for f in flows], dtype=float)
-    gross = sum(sum(abs(v) for v in f.values()) for f in flows)
+    net_proxy_total = sum(sum(abs(v) for v in f.values()) for f in flows)
+    gross_flows = info.gross_flows[start:stop]
+    gross = sum(sum(f.values()) for f in gross_flows)
+    dealer_gross = sum(f.get('Dealer', 0) for f in gross_flows)
 
     gammas = []
     for records in zip(*(d.history[start:stop] for d in market.dealers)):
@@ -70,7 +73,9 @@ def dealer_stats(market: Market, start: int, stop: int) -> dict:
             corr = float(np.corrcoef(flow_t, move)[0, 1])
 
     return {
-        'dealer_share': float(np.abs(dealer).sum() / gross) if gross else math.nan,
+        'dealer_share': float(dealer_gross / gross) if gross else math.nan,
+        'dealer_share_net_proxy': float(np.abs(dealer).sum() / net_proxy_total) if net_proxy_total else math.nan,
+        'gross_volume': float(gross),
         'dealer_flow_abs': float(np.abs(dealer).mean()) if len(dealer) else math.nan,
         'dealer_gamma': float(np.mean(gammas)) if gammas else math.nan,
         'corr_flow_past_move': corr,

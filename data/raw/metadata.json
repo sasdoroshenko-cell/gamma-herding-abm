@@ -1,0 +1,16 @@
+{
+  "instrument": "S&P 500 price index",
+  "symbol": "^GSPC",
+  "source": "Yahoo Finance",
+  "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?period1=1420156800&period2=1735689600&interval=1d",
+  "landing_page": "https://finance.yahoo.com/quote/%5EGSPC/history/",
+  "retrieved_at_utc": "2026-11-25T13:39:55.140568+00:00",
+  "first_date": "2015-01-02",
+  "last_date": "2024-12-31",
+  "n_prices": 2516,
+  "field": "close (not total return; no dividends added)",
+  "frequency": "daily trading observations",
+  "raw_sha256": "20513bb169caf63b8ddf7ef351b3fa8ec5b00c54960d7a895415a966e14a67b8",
+  "csv_sha256": "1a3437111723132f5ba0a8bcbadda4527d1e5b58436208ddedf6d48a35cef9d9",
+  "missing_policy": "reject nonfinite prices; no filling of holidays/weekends"
+}

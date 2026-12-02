@@ -48,3 +48,15 @@ results/debug/
 results/pilot/
 results/power/
 results/kappa_check/
+
+# Local caches / previous coursework previews are not amendment-1 evidence.
+.local-cache/
+.pytest_cache/
+results/local_preview/
+results/calibrated_preview/
+
+# Raw market snapshot and compact calibration audit are intentionally versioned.
+!data/raw/*.csv
+results/calibration_v2/*/
+results/calibration_v2/*.log
+!results/calibration_v2/*.csv

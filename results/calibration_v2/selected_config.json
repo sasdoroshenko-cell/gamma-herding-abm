@@ -1,0 +1,80 @@
+{
+  "parameters": {
+    "mm_softlimit": 100,
+    "mm_min_quote": 1
+  },
+  "market_config": {
+    "n_random": 30,
+    "n_fundamentalist": 20,
+    "n_chartist": 35,
+    "n_market_maker": 15,
+    "n_dealer": 12,
+    "ring_radius": 2,
+    "J": 0.0,
+    "a1": 0.6,
+    "a2": 30.0,
+    "v1": 0.1,
+    "mm_softlimit": 100,
+    "mm_min_quote": 1,
+    "dealer_side": "none",
+    "dealer_book": 0.0,
+    "book_volume": 1000,
+    "cash": 1000.0,
+    "dealer_cash": 1000000.0
+  },
+  "reference": {
+    "J_ref": 0.0,
+    "J_fix": 1.1,
+    "chi_peak": 0.3,
+    "eligible": true
+  },
+  "real": {
+    "n_returns": 2515,
+    "sigma": 0.011269723841500951,
+    "kurtosis": 15.721438587145432,
+    "acf_abs_mean_1_20": 0.28548593157716945,
+    "zero_return_share": 0.00039761431411530816,
+    "acf1": -0.13463019254913972
+  },
+  "validation": {
+    "acf_abs_mean_1_20": 0.21314909790553613,
+    "kurtosis": 11.495865189995216,
+    "sigma": 0.001385704344732945,
+    "zero_return_share": 0.5203870537203871,
+    "acf1": 0.3548730217079228
+  },
+  "validation_loss": 0.1364436454458836,
+  "baseline": {
+    "acf_abs_mean_1_20": 0.21221404334976093,
+    "kurtosis": 0.4321536739618699,
+    "sigma": 0.001280386854479547,
+    "zero_return_share": 0.4765098431765098,
+    "acf1": 0.32900814696844155
+  },
+  "baseline_loss": 1.0116519291069352,
+  "recheck": {
+    "acf_abs_mean_1_20": 0.21223496829959645,
+    "kurtosis": 14.303454549765855,
+    "sigma": 0.001372752651946278,
+    "zero_return_share": 0.5226226226226227,
+    "acf1": 0.40932686661453105
+  },
+  "recheck_loss": 0.07397007374655233,
+  "book": {
+    "n0": 240,
+    "unrounded": 241.9054262800882,
+    "lambda_fvs": 0.0018012766666666812,
+    "sigma_model": 0.001385704344732945,
+    "sigma_used": 0.003,
+    "S": 100.0,
+    "K": 100.0,
+    "T": 32.5,
+    "r": 0.0005,
+    "q": 0.0005,
+    "gamma_straddle": 0.45899078035924,
+    "target_strength": 0.2,
+    "achieved_strength": 0.19842465189029534
+  },
+  "status": "candidate_pending_team_reference_confirmation",
+  "source_hash": "d3a09f11e9cc286dc8ce3f7534c2d6cbfed401daee88514a6592b9712f0c3156"
+}

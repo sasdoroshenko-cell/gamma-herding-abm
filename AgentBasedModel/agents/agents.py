@@ -25,6 +25,7 @@ class ExchangeAgent:
 
         self.order_book = {'bid': OrderList('bid'), 'ask': OrderList('ask')}
         self.flow = dict()  # agent type -> signed aggressive volume in the current step (buy +, sell -)
+        self.gross_flow = dict()  # executed volume before netting buy/sell directions
         self.dividend_book = list()  # list of future dividends
         self.risk_free = rf
         self.transaction_cost = transaction_cost
@@ -117,6 +118,12 @@ class ExchangeAgent:
         key = order.trader.type if order.trader is not None else 'Unknown'
         sign = 1 if order.order_type == 'bid' else -1
         self.flow[key] = self.flow.get(key, 0) + sign * executed
+        self.gross_flow[key] = self.gross_flow.get(key, 0) + executed
+
+    def pop_gross_flow(self) -> dict:
+        """Passive turnover accounting; count each execution once by its aggressive initiator."""
+        gross, self.gross_flow = self.gross_flow, {}
+        return gross
 
     def pop_flow(self) -> dict:
         """

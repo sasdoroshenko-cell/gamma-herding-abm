@@ -45,6 +45,7 @@ class Simulator:
 
             # Aggressive order flow of this step; it moves the price from prices[it] to prices[it + 1]
             self.info.flows.append(self.exchange.pop_flow())
+            self.info.gross_flows.append(self.exchange.pop_gross_flow())
 
             # Payments and dividends
             self._payments()  # pay dividends
@@ -68,6 +69,7 @@ class SimulatorInfo:
         self.dividends = list()  # dividend paid at each iteration
         self.orders = list()  # order book statistics
         self.flows = list()  # per step: {agent type: signed aggressive volume}, buy +, sell -
+        self.gross_flows = list()  # executed volume by initiating type, without cancellation of directions
 
         # Agent statistics
         self.equities = list()  # agent: equity

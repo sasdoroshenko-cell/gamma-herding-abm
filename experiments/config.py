@@ -18,7 +18,9 @@ from AgentBasedModel.builder import MarketConfig
 # Parameters fixed by the prereg. Calibration (task B-7) adds its parameters here before config-v1.
 # Amendment 1: a2 = 30 (was 1), chosen without dealers by the power check in docs/power.md: with a2 = 1
 # the price channel through which dealers act on herding is too weak for the main hypothesis to be tested.
-BASE = MarketConfig(a1=0.6, a2=30.0, v1=0.1)
+# B calibration, 2026-12-02: shape moments only; see docs/calibration.md.
+# 5x5 grid and separate debug validation. J_REF/J_FIX/N0 still await the team's final freeze.
+BASE = MarketConfig(a1=0.6, a2=30.0, v1=0.1, mm_softlimit=100, mm_min_quote=1)
 
 # ---------------------------------------------------------------- configurations (prereg, section 3)
 CONFIGS = ('short', 'none', 'long')

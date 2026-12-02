@@ -25,7 +25,7 @@ import math
 import os
 import sys
 import time
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, replace, fields
 from multiprocessing import Pool
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -42,7 +42,8 @@ FIELDS = (KEY + PARAMS + ('failed_at', 'error', 'runtime_s',
           'mean_abs_m', 'var_abs_m', 'chi', 'mean_m', 'sigma', f'sigma_{C.SIGMA_HORIZON}', 'acf1', 'kurtosis',
           'mean_abs_return', 'spread', 'kappa')
           + tuple(f'fvs_{q}' for q in C.FVS_VOLUMES)
-          + ('dealer_share', 'dealer_flow_abs', 'dealer_gamma', 'corr_flow_past_move'))
+          + ('dealer_share', 'dealer_flow_abs', 'dealer_gamma', 'corr_flow_past_move',
+             'dealer_share_net_proxy', 'gross_volume'))
 
 
 def format_overrides(values: dict) -> str:
@@ -51,7 +52,17 @@ def format_overrides(values: dict) -> str:
 
 
 def parse_overrides(text: str) -> dict:
-    return {k: float(v) for k, v in (item.split('=') for item in text.split(';') if item)}
+    types = {f.name: f.type for f in fields(C.BASE)}
+    values = {}
+    for item in filter(None, text.split(';')):
+        k, v = item.split('=')
+        value = float(v)
+        if types.get(k) is int:
+            if not value.is_integer():
+                raise ValueError(f'{k} must be an integer')
+            value = int(value)
+        values[k] = value
+    return values
 
 
 @dataclass(frozen=True)
@@ -94,11 +105,15 @@ def simulate(task: Task) -> dict:
     market = build_market(task.market_config(), seed=task.seed)
     sim = market.simulator
     fvs = {q: [] for q in C.FVS_VOLUMES}
+    sample_steps, sample_spreads = [], []
     failed_at, error = None, ''
     try:
         sim.simulate(task.burn_in, silent=True)
         done = task.burn_in
         while done < task.steps:   # measure the book every FVS_EVERY steps; the simulation is the same
+            sample_steps.append(done)
+            spread = sim.exchange.spread()
+            sample_spreads.append(spread['ask'] - spread['bid'] if spread else math.nan)
             for q in C.FVS_VOLUMES:
                 fvs[q].append(fixed_volume_spread(sim.exchange, q))
             chunk = min(C.FVS_EVERY, task.steps - done)
@@ -114,20 +129,27 @@ def simulate(task: Task) -> dict:
     if failed_at is None:
         row.update(run_summary(market, task.burn_in, task.steps, fvs, C.SIGMA_HORIZON))
     if task.series_path:
-        save_series(market, task.series_path)
+        save_series(market, task.series_path, fvs, sample_steps, sample_spreads, task.burn_in,
+                    failed_at is not None)
     row['runtime_s'] = round(time.perf_counter() - t0, 3)
     return {f: row.get(f, math.nan) for f in FIELDS}
 
 
-def save_series(market, path):
+def save_series(market, path, fvs=None, sample_steps=(), sample_spreads=(), burn_in=0, failed=False):
     """Full series of one run for figures: price, m, dealer flow and book gamma per step."""
     import numpy as np
     from AgentBasedModel.builder import dealer_gamma, dealer_flow
     os.makedirs(os.path.dirname(path), exist_ok=True)
     gamma = [math.nan if g is None else g for g in dealer_gamma(market)]
+    extra = {f'fvs_{q}': np.asarray(values, dtype=float) for q, values in (fvs or {}).items()}
+    gross = market.simulator.info.gross_flows
     np.savez_compressed(path, price=np.asarray(market.simulator.info.prices, dtype=float),
                         m=magnetisation_signed(market), dealer_flow=np.asarray(dealer_flow(market), dtype=float),
-                        dealer_gamma=np.asarray(gamma, dtype=float))
+                        dealer_gamma=np.asarray(gamma, dtype=float),
+                        gross_volume=np.asarray([sum(f.values()) for f in gross], dtype=float),
+                        dealer_gross_volume=np.asarray([f.get('Dealer', 0) for f in gross], dtype=float),
+                        fvs_steps=np.asarray(sample_steps, dtype=int), fvs_spread=np.asarray(sample_spreads),
+                        burn_in=burn_in, failed=failed, **extra)
 
 
 # ---------------------------------------------------------------- CSV with resume
