@@ -91,6 +91,20 @@ def mechanism(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def min_detectable_shift(x, y, power: float = 0.8) -> tuple:
+    """
+    Standard error of med(x) - med(y) by the bootstrap and the smallest shift of medians that a
+    one-sided test at level alpha detects with the given power under the normal approximation:
+    (z_{1-alpha} + z_{power}) * SE.
+    """
+    from scipy.stats import norm
+    rng = np.random.default_rng([C.ANALYSIS_SEED, 30])
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    boot = [np.median(rng.choice(x, len(x))) - np.median(rng.choice(y, len(y))) for _ in range(C.N_BOOT)]
+    se = float(np.std(boot, ddof=1))
+    return se, (norm.ppf(1 - C.ALPHA) + norm.ppf(power)) * se
+
+
 def kappa_ratios(df: pd.DataFrame, lam: float) -> pd.DataFrame:
     """
     kappa(short) / kappa(none) and kappa(long) / kappa(none) at n0 (ratios of medians over runs) with
@@ -133,6 +147,8 @@ def main():
     main_no_edge = st.main_hypothesis_test(by_config(no_edge, 'jc'))
     main_no_edge.key = 'Г без пиков на краю (разведочно)'
 
+    jc_groups = by_config(jc, 'jc')
+    se, mds = min_detectable_shift(jc_groups['none'], jc_groups['short'])
     table = st.results_table(reports)
     table.to_csv(os.path.join(SUMMARY, 'tests.csv'), index=False)
 
@@ -167,7 +183,10 @@ def main():
     ]
     for r in reports:
         lines += [r.to_markdown(), '']
-    lines += ['Сводная таблица (`results/summary/tests.csv`):', '', md_table(table), '',
+    lines += [f'Чувствительность главного теста: стандартная ошибка med J_c(none) − med J_c(short) по бутстрэпу '
+              f'{se:.3f}; минимальный сдвиг медиан, который односторонний тест при α = {C.ALPHA} обнаруживает с '
+              f'мощностью 80% (нормальное приближение), — {mds:.3f}.', '',
+              'Сводная таблица (`results/summary/tests.csv`):', '', md_table(table), '',
               '## 3. Предпосылки', '',
               'Наблюдения независимы по построению: каждый прогон — свой сид, у конфигураций непересекающиеся потоки '
               'сидов. Шкала порядковая. Сходство формы распределений:', '']
