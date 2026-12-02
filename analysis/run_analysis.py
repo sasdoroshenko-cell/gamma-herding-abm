@@ -48,6 +48,12 @@ def describe(samples: dict, name: str) -> list:
     return lines
 
 
+def frey_lambda(df: pd.DataFrame) -> float:
+    """lambda for the Frey multiplier: median (FVS(50) - spread) / 50 in the runs without dealers at n0."""
+    none = df[(df['size_index'] == C.BASE_SIZE) & (df['config'] == 'none') & ~df['failed']]
+    return float(((none['fvs_50'] - none['spread']) / 50).median())
+
+
 def sensitivity(df: pd.DataFrame, lam: float) -> pd.DataFrame:
     rows = []
     for s, factor in enumerate(C.SIZE_FACTORS):
@@ -64,6 +70,7 @@ def sensitivity(df: pd.DataFrame, lam: float) -> pd.DataFrame:
         row.update({'med J_c short': np.median(g['short']), 'med J_c none': np.median(g['none']),
                     'med J_c long': np.median(g['long']),
                     'ΔJ_c = med short − med none': diff.estimate, 'ДИ 95%': f'[{diff.low:.3f}; {diff.high:.3f}]',
+                    'ДИ, нижняя': diff.low, 'ДИ, верхняя': diff.high,
                     'p (JT)': jt.p_perm, 'пики на краю s/n/l': '/'.join(str(int(jc[jc.config == c]['edge'].sum())) for c in ORDER),
                     'прервано': int(df[df['size_index'] == s]['failed'].sum())})
         rows.append(row)
@@ -107,8 +114,7 @@ def main():
     table = st.results_table(reports)
     table.to_csv(os.path.join(SUMMARY, 'tests.csv'), index=False)
 
-    none_base = main_df[(main_df['config'] == 'none') & ~main_df['failed']]
-    lam = float(((none_base['fvs_50'] - none_base['spread']) / 50).median())
+    lam = frey_lambda(df)
     sens = sensitivity(df, lam)
     sens.to_csv(os.path.join(SUMMARY, 'sensitivity.csv'), index=False)
     mech = mechanism(df)
@@ -152,7 +158,7 @@ def main():
               f'{C.N_REPS_SENSITIVITY} валидных репликаций основного эксперимента). ΔJ_c с бутстрэп-ДИ, тест '
               f'Джонкхира–Терпстры. M по Фрею = 1/(1 + λ·Γ_book), λ = {lam:.5f} — медиана (FVS(50) − спред)/50 '
               'в прогонах none при n₀, Γ_book — медианная гамма книги в прогонах этого размера.', '',
-              md_table(sens), '',
+              md_table(sens.drop(columns=['ДИ, нижняя', 'ДИ, верхняя'])), '',
               '### Механизм на полных данных (проверка A-10, основной эксперимент)', '',
               'κ — сила ценового канала в поле чартиста; corr — корреляция потока дилеров с изменением цены '
               'на предыдущем шаге (> 0 при short, < 0 при long).', '', md_table(mech), '']

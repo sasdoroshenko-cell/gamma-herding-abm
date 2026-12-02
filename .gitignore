@@ -39,6 +39,9 @@ results/**/*.png
 !docs/*.png
 !docs/*.csv
 
+# Figures of the report, rebuilt by analysis/make_figures.py
+!report/figures/*.png
+
 # Summary tables of the full runs: small, and the lecturer checks the numbers without rerunning
 !results/summary/*.csv
 
