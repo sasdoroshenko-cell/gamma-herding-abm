@@ -91,6 +91,28 @@ def mechanism(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def kappa_ratios(df: pd.DataFrame, lam: float) -> pd.DataFrame:
+    """
+    kappa(short) / kappa(none) and kappa(long) / kappa(none) at n0 (ratios of medians over runs) with
+    95% bootstrap CIs, at J_fix and over the whole grid, next to the Frey multiplier M predicted from
+    lambda and the median book gamma: the direct check that dealers scale the chartists' price channel by M.
+    """
+    base = df[(df['size_index'] == C.BASE_SIZE) & ~df['failed']]
+    rng = np.random.default_rng([C.ANALYSIS_SEED, 20])
+    rows = []
+    for where, sel in (('J = J_fix', base[np.abs(base['J'] - C.J_FIX) < 1e-9]), ('вся сетка J', base)):
+        k0 = sel[sel['config'] == 'none']['kappa'].to_numpy()
+        for side in ('short', 'long'):
+            k = sel[sel['config'] == side]['kappa'].to_numpy()
+            boot = [np.median(rng.choice(k, len(k))) / np.median(rng.choice(k0, len(k0))) for _ in range(C.N_BOOT)]
+            lo, hi = np.percentile(boot, [100 * (1 - C.CI_LEVEL) / 2, 100 * (1 + C.CI_LEVEL) / 2])
+            gamma = base[base['config'] == side]['dealer_gamma'].median()
+            rows.append({'где': where, 'конфигурация': side, 'прогонов': len(k),
+                         'κ / κ(none)': np.median(k) / np.median(k0), 'ДИ 95%': f'[{lo:.2f}; {hi:.2f}]',
+                         'M по Фрею': 1 / (1 + lam * gamma)})
+    return pd.DataFrame(rows)
+
+
 def main():
     code = git_state()
     df = sus.load_sweep(os.path.join(SUMMARY, 'sweep.csv'))
@@ -118,6 +140,8 @@ def main():
     sens = sensitivity(df, lam)
     sens.to_csv(os.path.join(SUMMARY, 'sensitivity.csv'), index=False)
     mech = mechanism(df)
+    ratios = kappa_ratios(df, lam)
+    ratios.to_csv(os.path.join(SUMMARY, 'kappa_ratios.csv'), index=False)
 
     failures = sus.failure_report(df, None)
     hyst_fail = h.groupby('config').agg(петель=('failed', 'size'), прервано=('failed', 'sum')).reset_index()
@@ -161,7 +185,10 @@ def main():
               md_table(sens.drop(columns=['ДИ, нижняя', 'ДИ, верхняя'])), '',
               '### Механизм на полных данных (проверка A-10, основной эксперимент)', '',
               'κ — сила ценового канала в поле чартиста; corr — корреляция потока дилеров с изменением цены '
-              'на предыдущем шаге (> 0 при short, < 0 при long).', '', md_table(mech), '']
+              'на предыдущем шаге (> 0 при short, < 0 при long).', '', md_table(mech), '',
+              'Отношение ценового канала к none с бутстрэп-ДИ 95% (отношение медиан по прогонам) и множитель Фрея '
+              f'M = 1/(1 + λΓ_book) при λ = {lam:.5f} и медианной гамме книги при n₀ '
+              '(`results/summary/kappa_ratios.csv`):', '', md_table(ratios), '']
     with open(os.path.join(ROOT, 'docs', 'results.md'), 'w') as f:
         f.write('\n'.join(lines))
     print('\n\n'.join(r.to_markdown() for r in reports))
@@ -169,7 +196,8 @@ def main():
     print('\n' + main_no_edge.to_markdown())
     print('\n' + sens.to_string(index=False))
     print('\n' + mech.to_string(index=False))
-    print('\nсохранено: docs/results.md, results/summary/tests.csv, results/summary/sensitivity.csv')
+    print('\n' + ratios.to_string(index=False))
+    print('\nсохранено: docs/results.md, results/summary/tests.csv, sensitivity.csv, kappa_ratios.csv')
 
 
 if __name__ == '__main__':
