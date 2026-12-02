@@ -5,10 +5,11 @@ Every run is fixed by four numbers: configuration, book size, point of the J gri
 The seed is a function of these four numbers only (prereg, section 4), so any run can be repeated
 on any machine, and the runs can be split between laptops and merged afterwards.
 
-Three values are computed after calibration by the rules of the prereg and are still unset:
-N0 (book size), J_FIX (hypothesis H1) and J_REF (calibration and lambda). Full-scale runs refuse to
-start while they are None; debug and pilot runs use the *_PROVISIONAL values and a separate seed
-stream, so they never coincide with the runs that go into the report.
+Three values are computed after calibration by the rules of the prereg: N0 (book size), J_FIX
+(hypothesis H1) and J_REF (calibration and lambda). They are frozen under the tag config-v1 (values
+from the prereg journal, 02.12.2026). Full-scale runs refuse to start while any of them is None;
+debug and pilot runs use the *_PROVISIONAL values and a separate seed stream, so they never
+coincide with the runs that go into the report.
 """
 from dataclasses import replace
 
@@ -30,7 +31,8 @@ CONFIG_INDEX = {'short': 1, 'none': 2, 'long': 3}
 SIZE_FACTORS = (0.25, 0.5, 1.0, 2.0, 4.0)   # book sizes for the sensitivity analysis, in units of n0
 BASE_SIZE = SIZE_FACTORS.index(1.0)         # size index of the main experiment (n = n0)
 
-N0 = None              # straddles in the whole book; Frey rule (prereg, section 3), a multiple of 12
+N0 = 240               # straddles in the whole book; Frey rule (prereg, section 3), a multiple of 12;
+                       # lambda ~ 0.0018 on the calibrated model (prereg journal, 02.12.2026)
 N0_PROVISIONAL = 288   # debug value from scripts/mechanism_check.py; never used in full runs
 
 # ---------------------------------------------------------------- protocol (prereg, section 4)
@@ -43,9 +45,11 @@ N_REPS_SENSITIVITY = 30  # every book size of the sensitivity analysis, n0 inclu
 MAX_FAILED_POINTS = 3    # more failed grid points in a replication -> it is replaced (prereg, section 7)
 MAX_REP = 99             # the seed formula leaves room for replication numbers 0..99
 
-J_FIX = None             # smallest grid point with mean |m| >= 0.8 without dealers (prereg, section 4)
+J_FIX = 1.0              # smallest grid point with mean |m| >= 0.8 without dealers (prereg, section 4;
+                         # journal, 02.12.2026)
 J_FIX_PROVISIONAL = 1.1  # value from the uncalibrated debug sweep (docs/debug_sweep_J.png)
-J_REF = None             # amendment 1: largest grid point left of the chi peak with chi <= half its maximum
+J_REF = 0.0              # amendment 1: largest grid point left of the chi peak with chi <= half its maximum
+                         # (journal, 02.12.2026)
 M_FIX_LEVEL = 0.8
 REF_CHI_FRACTION = 0.5
 
@@ -125,8 +129,8 @@ def model_id(cfg: MarketConfig) -> str:
 
 
 def require_frozen():
-    """Full runs are allowed only after N0 and J_FIX are written here (prereg, sections 3-4)."""
-    missing = [name for name, value in (('N0', N0), ('J_FIX', J_FIX)) if value is None]
+    """Full runs are allowed only after N0, J_FIX and J_REF are written here (prereg, sections 3-4)."""
+    missing = [name for name, value in (('N0', N0), ('J_FIX', J_FIX), ('J_REF', J_REF)) if value is None]
     if missing:
         raise RuntimeError(
             f"{', '.join(missing)} not set in experiments/config.py: full runs start only after calibration "

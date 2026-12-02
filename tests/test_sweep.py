@@ -267,3 +267,11 @@ def test_top_up_stops_with_a_warning_when_the_seed_stream_is_exhausted(capsys):
     tasks = rs.top_up_tasks(rows, ['short'], [C.BASE_SIZE], range(4), n_reps=3, n0=288, debug=True)
     assert tasks == []
     assert 'исчерпан' in capsys.readouterr().out
+
+
+def test_frozen_configuration_of_config_v1():
+    """Values from the prereg journal (02.12.2026), computed by the rules of sections 3-4 and amendment 1."""
+    assert (C.N0, C.J_FIX, C.J_REF) == (240, 1.0, 0.0)
+    assert C.N0 % 12 == 0                                   # shared equally by 12 dealers
+    assert C.j_index(C.J_FIX) == 10 and C.j_index(C.J_REF) == 0
+    C.require_frozen()
