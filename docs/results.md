@@ -1,6 +1,6 @@
 # Результаты полных прогонов
 
-Создано скриптом `analysis/run_analysis.py` 02.12.2026. Код: 0ffa3f4. Данные: `results/summary/sweep.csv` (11340 прогонов), `results/summary/hysteresis.csv` (184 петель), модель 783cf8ded8 (тег `config-v1`: a1 = 0.6, a2 = 30, mm_min_quote = 1, n₀ = 240, J_fix = 1, J_ref = 0). Машина: arm64.
+Создано скриптом `analysis/run_analysis.py` 02.12.2026. Код: 17d4b5e. Данные: `results/summary/sweep.csv` (11340 прогонов), `results/summary/hysteresis.csv` (184 петель), модель 783cf8ded8 (тег `config-v1`: a1 = 0.6, a2 = 30, mm_min_quote = 1, n₀ = 240, J_fix = 1, J_ref = 0). Машина: arm64.
 
 Тесты: перестановочные p по 10000 перестановкам, бутстрэп-ДИ 95% по 10000 повторам, α = 0.05, поправка Холма на три основных теста.
 
