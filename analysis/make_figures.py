@@ -172,7 +172,7 @@ CAPTIONS = {
     'F6_jc.png': ('J_c каждой репликации (argmax χ(J) с уточнением параболой), основной эксперимент, {reps} '
                   'репликаций на конфигурацию; ящик — медиана и квартили; полые маркеры — пики на краю сетки '
                   '(J_c равен краю).', 'plot_jc', 'results/summary/sweep.csv'),
-    'F7_sigma.png': ('σ лог-доходностей при J_fix = {jfix:g}, основной эксперимент, {reps} прогонов на '
+    'F7_sigma.png': ('σ лог-доходностей при J_fix = {jfix:.1f}, основной эксперимент, {reps} прогонов на '
                      'конфигурацию: слева — доходности за один шаг (гипотеза В1), справа — непересекающиеся '
                      '{h}-шаговые доходности (вторичный анализ, раздел 10 prereg); логарифмическая шкала.',
                      'plot_samples',
@@ -257,6 +257,7 @@ def write_captions(out_dir, written, j_fix, n_reps):
         caption, func, data = CAPTIONS[name]
         caption = caption.format(n0=C.N0, reps=n_reps, jfix=j_fix if j_fix is not None else float('nan'),
                                  h=C.SIGMA_HORIZON, sreps=C.N_REPS_SENSITIVITY)
+        caption = caption.replace('|', '\\|')   # |m| would split the markdown table cell
         lines.append(f'| `{name}` | {caption} | `{func}` | `{data}` |')
     with open(os.path.join(out_dir, 'captions.md'), 'w') as f:
         f.write('\n'.join(lines) + '\n')
