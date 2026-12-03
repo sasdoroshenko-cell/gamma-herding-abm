@@ -1,53 +1,55 @@
-# Хеджирование опционов как скрытая связь
+# Option hedging as a hidden coupling
 
-Финальный проект по финансовой математике (ВШЭ, ФКН): как гамма дилеров опционов меняет фазовый переход стадности в агентной модели рынка с книгой заявок.
+Final project in Financial Mathematics (HSE, Faculty of Computer Science): how the gamma of option dealers changes the herding phase transition in an agent-based market model with a limit order book.
 
-База — агентная модель из курсовой (гипотеза 1, ветка `hypothesis-1-phase-transition`).
+The model builds on the agent-based model from A's coursework (hypothesis 1, branch `hypothesis-1-phase-transition`).
 
-## Окружение
+**Language.** The report sections in `report/`, the figures and this README are in English. The working notes in `docs/` (pre-registration, pilot, power check, calibration log, parameter table) and some code comments are in Russian; `docs/prereg_EN.md` is an English translation of the pre-registration.
 
-Нужен Python 3.11 или новее. На macOS 27 scipy для Python 3.10 не загружается (ошибка `_spropack ... zero-fill section type`), поэтому старое окружение курсовой не подходит.
+## Environment
+
+Python 3.11 or newer is required. On macOS 27, scipy for Python 3.10 does not load (error `_spropack ... zero-fill section type`).
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-На Windows: `.venv\Scripts\pip install -r requirements.txt`. Версии в `requirements.txt` закреплены и ставятся готовыми колёсами на Python 3.11–3.14 (macOS arm64 и x86_64, Windows, Linux), ничего не компилируется. Если подходящего Python нет, его можно поставить через `uv` (`pip install uv`, затем `uv python install 3.12` и `uv venv --python 3.12 .venv`) или с python.org.
+On Windows: `.venv\Scripts\pip install -r requirements.txt`. The versions in `requirements.txt` are pinned and install as prebuilt wheels on Python 3.11–3.14 (macOS arm64 and x86_64, Windows, Linux); nothing is compiled. If no suitable Python is available, install one with `uv` (`pip install uv`, then `uv python install 3.12` and `uv venv --python 3.12 .venv`) or from python.org.
 
 ## VS Code
 
-1. File → Open Folder → эта папка (`1d-abm-phase-transition`).
+1. File → Open Folder → this folder (`1d-abm-phase-transition`).
 2. Cmd+Shift+P → Python: Select Interpreter → `./.venv/bin/python`.
-3. Тесты: вкладка Testing (колба) или `pytest` в терминале.
+3. Tests: the Testing tab (flask icon) or `pytest` in the terminal.
 
-## Запуск
+## Quick start
 
 ```bash
-python scripts/smoke_run.py --J 0          # один прогон, сводка и график цены и |m|
+python scripts/smoke_run.py --J 0          # one run: summary and a plot of the price and |m|
 python scripts/smoke_run.py --J 0.8 --a1 0.6
-python scripts/smoke_run.py --J 0.5 --a1 0.6 --dealer short --book 288   # с дилерами
-python scripts/debug_sweep_J.py --quick    # маленькая развёртка по J, проверка что всё работает
-python scripts/debug_sweep_J.py            # отладочная развёртка: docs/debug_sweep_J.png
-python scripts/mechanism_check.py          # проверка механизма хеджа: docs/mechanism_check.png
-pytest                                     # проверки модели
+python scripts/smoke_run.py --J 0.5 --a1 0.6 --dealer short --book 240   # with dealers
+python scripts/debug_sweep_J.py --quick    # small sweep over J to check that everything works
+python scripts/debug_sweep_J.py            # debug sweep: docs/debug_sweep_J.png
+python scripts/mechanism_check.py          # check of the hedging mechanism: docs/mechanism_check.png
+pytest                                     # model tests
 ```
 
-## Дилеры
+## Dealers
 
-12 дилеров опционов (`AgentBasedModel/agents/dealer.py`) есть в каждом рынке. Режим задаётся в `MarketConfig`:
+Every market contains 12 option dealers (`AgentBasedModel/agents/dealer.py`). The configuration is set in `MarketConfig`:
 
 ```python
-MarketConfig(dealer_side='short', dealer_book=288)   # продали 288 стрэддлов на всех (короткая гамма)
-MarketConfig(dealer_side='long', dealer_book=288)    # купили (длинная гамма)
-MarketConfig(dealer_side='none')                     # книга пуста, дилеры не торгуют
+MarketConfig(dealer_side='short', dealer_book=240)   # dealers sold 240 straddles in total (short gamma)
+MarketConfig(dealer_side='long', dealer_book=240)    # dealers bought them (long gamma)
+MarketConfig(dealer_side='none')                     # empty book, dealers do not trade
 ```
 
-Каждый дилер держит лестницу стрэддлов около денег (новый каждые 15 шагов, срок 60, закрытие за 5 шагов до экспирации), каждый шаг считает дельту и гамму книги по Блэку–Шоулзу и рыночной заявкой держит позицию дельта-нейтральной. Журнал дилера — `dealer.history`; гамма всей книги по шагам — `dealer_gamma(market)`, поток дилеров — `dealer_flow(market)`. Размер книги 288 — временный, для отладки; окончательный n₀ считается по правилу из prereg после калибровки.
+Each dealer holds a ladder of at-the-money straddles (a new one every 15 steps, maturity 60 steps, closed 5 steps before expiry). Every step it computes the delta and gamma of its book by Black–Scholes and keeps its position delta-neutral with a market order. The dealer's journal is `dealer.history`; the gamma of the whole book per step is `dealer_gamma(market)`, and the dealers' flow is `dealer_flow(market)`. The book size n₀ = 240 straddles was computed by the pre-registered Frey rule after calibration.
 
-## Журнал потока заявок
+## Order-flow journal
 
-На каждом шаге биржа записывает «агрессивный» поток: сколько каждый тип агентов купил (+) или продал (−) заявками, которые сразу исполнились против стакана (рыночные заявки и лимитные, пересёкшие спред). Заявки, которые просто встали в стакан, в поток не входят.
+At every step the exchange records the aggressive flow: how much each type of agent bought (+) or sold (−) with orders that executed immediately against the book (market orders and limit orders that crossed the spread). Orders that only rested in the book are not part of the flow.
 
 ```python
 from AgentBasedModel.builder import MarketConfig, build_market, run
@@ -55,59 +57,58 @@ from AgentBasedModel.builder import MarketConfig, build_market, run
 market = build_market(MarketConfig(a1=0.6), seed=1)
 run(market, 1500)
 info = market.simulator.info
-info.flows[t]                 # {'Random': 3, 'Chartist': -5, ...} за шаг t
-info.prices[t + 1] - info.prices[t]   # изменение цены, которое этот поток вызвал
+info.flows[t]                 # {'Random': 3, 'Chartist': -5, ...} at step t
+info.prices[t + 1] - info.prices[t]   # the price change caused by this flow
 ```
 
-## Эксперименты и анализ
+## Experiments and analysis
 
-Все параметры прогонов — в `experiments/config.py`: сетка J, длина прогона и burn-in, число репликаций, размеры книги, параметры гистерезиса и анализа. Сид каждого прогона — функция от (конфигурация, размер книги, точка сетки, репликация) по формуле из prereg, поэтому любой прогон повторяется, а счёт можно делить между ноутбуками и потом сливать CSV.
+All run parameters are in `experiments/config.py`: the J grid, run length and burn-in, the number of replications, book sizes, and the hysteresis and analysis settings. The seed of each run is a function of (configuration, book size, grid point, replication) by the pre-registered formula, so any run can be repeated, and the computation can be split between machines and the CSV files merged afterwards.
 
-n₀, J_fix и J_ref считаются по правилам prereg после калибровки и пока не заданы: полномасштабные прогоны без них не запускаются. Отладочные прогоны идут с предварительными значениями и отдельным потоком сидов.
+The final values n₀ = 240, J_fix = 1.0 and J_ref = 0.0 were computed by the pre-registered rules after calibration and frozen under the tag `config-v1` before the full runs. Debug runs use a separate seed stream.
 
 ```bash
-python experiments/run_sweep.py --scale debug --reps 2 --grid-step 0.5 --steps 600 --burn-in 200   # проверка
-python experiments/run_sweep.py --scale main            # основной эксперимент: 3 × 21 × 60 прогонов
-python experiments/run_sweep.py --scale sensitivity     # + ещё 4 размера книги по 30 репликаций
-python experiments/run_sweep.py --scale main --configs short   # только часть, например на другом ноутбуке
-python experiments/run_hysteresis.py --scale main       # петли гистерезиса для В2
-python experiments/pilot.py                             # пилот всего конвейера и замер времени: docs/pilot.md
-python experiments/power_check.py                       # мощность главной гипотезы без дилеров: docs/power.md
-python experiments/kappa_check.py                       # механизм и устойчивость с дилерами: docs/kappa_check.md
-python analysis/make_figures.py                         # рисунки F4–F8 из results/summary/
+python experiments/run_sweep.py --scale debug --reps 2 --grid-step 0.5 --steps 600 --burn-in 200   # check
+python experiments/run_sweep.py --scale main            # main experiment: 3 × 21 × 60 runs
+python experiments/run_sweep.py --scale sensitivity     # plus 4 more book sizes with 30 replications each
+python experiments/run_sweep.py --scale main --configs short   # only a part, e.g. on another machine
+python experiments/run_hysteresis.py --scale main       # hysteresis loops for auxiliary hypothesis A2
+python experiments/pilot.py                             # pilot of the whole pipeline with timing: docs/pilot.md
+python experiments/power_check.py                       # power of the main hypothesis without dealers: docs/power.md
+python experiments/kappa_check.py                       # mechanism and stability with dealers: docs/kappa_check.md
+python analysis/run_analysis.py                         # all tests: docs/results.md and results/summary/*.csv
+python analysis/make_figures.py                         # figures F4–F9 from results/summary/
 ```
 
-Каждый прогон записывается в CSV сразу после окончания (`results/summary/sweep.csv`, `results/summary/hysteresis.csv`), повторный запуск пропускает готовое. Прерванные прогоны записываются с шагом остановки, а недостающие репликации добавляются по правилам замены из prereg (раздел 7).
+Each run is written to a CSV file as soon as it finishes (`results/summary/sweep.csv`, `results/summary/hysteresis.csv`), and a repeated launch skips completed runs. Failed runs are recorded with the step at which they stopped, and missing replications are added by the replacement rules of the pre-registration (section 7).
 
-Анализ:
+Analysis:
 
 ```python
 from analysis import susceptibility as sus, stats_tests as st
 
 df = sus.load_sweep('results/summary/sweep.csv')
-jc = sus.jc_table(df)                       # J_c каждой репликации: argmax χ(J) + парабола, флаг края
+jc = sus.jc_table(df)                       # J_c of each replication: argmax χ(J) + parabola, edge flag
 report = st.main_hypothesis_test({c: jc[jc.config == c].jc for c in ('short', 'none', 'long')})
-print(report.to_markdown())                 # H0/H1, статистика, p, размеры эффекта с ДИ, вывод
+print(report.to_markdown())                 # H0/H1, statistic, p, effect sizes with CIs, conclusion
 ```
 
-## Структура
+## Structure
 
-| Путь | Что | Кто |
-|------|-----|-----|
-| `AgentBasedModel/` | ядро модели: стакан, агенты, симулятор | A |
-| `AgentBasedModel/agents/dealer.py` | дилер опционов: лестница стрэддлов и дельта-хедж | A |
-| `AgentBasedModel/builder.py` | сборка рынка проекта: 112 агентов (из них 12 дилеров), кольцо чартистов, параметры | A |
-| `options/` | Блэк–Шоулз (цена, дельта, гамма колла, пута, стрэддла) и историческая волатильность для дилера | A |
-| `scripts/` | пробный запуск, отладочная развёртка, проверка механизма | A |
-| `experiments/` | параметры и сиды, развёртки по J, гистерезис, пилот конвейера | C |
-| `analysis/` | χ(J) и J_c, тесты (Джонкхир–Терпстра, Манн–Уитни, Холм, бутстрэп), рисунки | C |
-| `results/summary/` | сводные CSV полных прогонов (в git) | C |
-| `tests/` | тесты | все, каждый к своим модулям |
-| `docs/` | prereg, отладочные рисунки, пилот | все |
+| Path | Contents | Member |
+|------|----------|--------|
+| `AgentBasedModel/` | model core: order book, agents, simulator | A |
+| `AgentBasedModel/agents/dealer.py` | option dealer: straddle ladder and delta hedging | A |
+| `AgentBasedModel/builder.py` | market assembly: 112 agents (12 of them dealers), the chartist ring, parameters | A |
+| `options/` | Black–Scholes (price, delta and gamma of calls, puts and straddles) and historical volatility for the dealer | A |
+| `scripts/` | smoke run, debug sweep, mechanism check | A |
+| `calibration/` | calibration of the return shape to the S&P 500 (ACF of absolute returns, kurtosis) | B |
+| `frey/` | local Frey feedback model: λ, book gamma and the multiplier M = 1/(1 + λΓ) | B |
+| `experiments/` | parameters and seeds, sweeps over J, hysteresis, pipeline pilot | C |
+| `analysis/` | χ(J) and J_c, tests (Jonckheere–Terpstra, Mann–Whitney, Holm, bootstrap), figures | C |
+| `results/summary/` | summary CSV files of the full runs (tracked in git) | C |
+| `report/` | report sections by member and figures F4–F9 with captions | all |
+| `tests/` | tests | all, each for their own modules |
+| `docs/` | pre-registration, parameter table, calibration, results, debug figures, pilot | all |
 
-Часть B после поправки 1: [`calibration/`](calibration/) подбирает форму доходностей при
-фиксированных a1=0.6, a2=30, v1=0.1; [`frey/`](frey/) считает локальную обратную связь.
-Результаты, F1/F2, λ, предварительное n₀ и команды воспроизведения:
-[`docs/calibration.md`](docs/calibration.md). Передача результатов команде:
-[`docs/B_HANDOFF.md`](docs/B_HANDOFF.md). Текст разделов отчёта:
-[`report/sections_B.md`](report/sections_B.md).
+Calibration results, figures F1/F2, λ and the commands to reproduce them: [`docs/calibration.md`](docs/calibration.md). Results of all tests: [`docs/results.md`](docs/results.md). Report sections: [`report/sections_B.md`](report/sections_B.md), [`report/sections_C.md`](report/sections_C.md).
