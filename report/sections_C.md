@@ -1,149 +1,154 @@
-# Раздел участника C: результаты и статистический анализ
+# Section by member C: results and statistical analysis
 
-Подготовлено 02.12.2026. Все числа раздела получены скриптом `analysis/run_analysis.py` и записаны
-в [docs/results.md](../docs/results.md) и таблицы `results/summary/*.csv`; рисунки F4–F9 строит
-`analysis/make_figures.py` (см. приложение «Рисунок → скрипт»). Прогоны выполнены из коммита с тегом
-`config-v1`.
+Prepared on 2 December 2026. All numbers in this section are produced by `analysis/run_analysis.py` and
+recorded in [docs/results.md](../docs/results.md) and the tables `results/summary/*.csv`; figures F4–F9
+are drawn by `analysis/make_figures.py` (see the appendix "Figure → script"). The runs were made from the
+commit tagged `config-v1`.
 
-## Результаты и статистический анализ
+## Results and statistical analysis
 
-### Данные и протокол
+### Data and protocol
 
-Модель зафиксирована тегом `config-v1`: a1 = 0.6, a2 = 30, v1 = 0.1 (поправка 1 к prereg),
-параметры маркет-мейкеров из калибровки (`mm_softlimit = 100`, `mm_min_quote = 1`), размер книги
-дилеров n₀ = 240 стрэддлов, J_fix = 1.0, J_ref = 0.0. Значения n₀, J_fix и J_ref вычислены по
-правилам prereg, а не выбраны.
+The model is frozen under the tag `config-v1`: a1 = 0.6, a2 = 30, v1 = 0.1 (Amendment 1 to the prereg),
+market-maker parameters from the calibration (`mm_softlimit = 100`, `mm_min_quote = 1`), dealer book size
+n₀ = 240 straddles, J_fix = 1.0, J_ref = 0.0. The values of n₀, J_fix and J_ref were computed by the
+prereg rules, not chosen.
 
-Основной эксперимент — три конфигурации (short, none, long), 21 точка сетки J от 0 до 2 с шагом
-0.1 и 60 репликаций; каждая точка каждой репликации — отдельная симуляция на 1500 шагов, из которых
-первые 500 отброшены как burn-in. Сид каждой симуляции — функция конфигурации, размера книги, точки
-сетки и номера репликации, у конфигураций непересекающиеся потоки сидов. Анализ чувствительности
-добавляет четыре размера книги (60, 120, 480 и 960 стрэддлов) по 30 репликаций; петли гистерезиса
-для гипотезы В2 — 60 на конфигурацию. Всего 11 340 прогонов развёрток и 184 петли.
+The main experiment has three configurations (short, none, long), 21 points of the J grid from 0 to 2 in
+steps of 0.1, and 60 replications; each point of each replication is a separate simulation of 1500
+steps, the first 500 of which are discarded as burn-in. The seed of each simulation is a function of the
+configuration, the book size, the grid point and the replication number; the configurations have
+disjoint seed streams. The sensitivity analysis adds four book sizes (60, 120, 480 and 960 straddles)
+with 30 replications each; the hysteresis loops for auxiliary hypothesis A2 number 60 per configuration.
+In total there are 11 340 sweep runs and 184 loops.
 
-Прерванных прогонов (опустевшая сторона книги заявок) мало: в основном эксперименте 1 из 3780
-(long), в анализе чувствительности 2 из 630 (short при 960 стрэддлах), среди петель 4 из 184,
-они заменены следующими сидами по правилу prereg. Ни одна репликация не была заменена целиком,
-все выборки полные: по 60 наблюдений на конфигурацию для каждой гипотезы. Пик χ(J) на краю сетки,
-когда J_c не уточняется параболой и берётся равным краю, встретился в 2, 1 и 1 репликации из 60
-(short, none, long).
+Failed runs (one side of the order book emptied) are rare: 1 of 3780 in the main experiment (long),
+2 of 630 in the sensitivity analysis (short with 960 straddles), and 4 of 184 among the loops; they were
+replaced by the next seeds according to the prereg rule. No replication had to be replaced as a whole,
+so all samples are complete: 60 observations per configuration for each hypothesis. A peak of χ(J) at
+the edge of the grid, where J_c is not refined by the parabola and is set to the edge value, occurred in
+2, 1 and 1 of 60 replications (short, none, long).
 
-Каждая гипотеза проверяется на одной статистике на прогон — J_c репликации, σ прогона, площади
-петли, — а не на шагах времени: так наблюдения независимы. Упорядоченные гипотезы Г и В1 проверяются
-тестом Джонкхира–Терпстры (Jonckheere, 1954): он непараметрический и чувствителен именно к
-упорядоченной альтернативе, а распределения J_c и особенно σ скошены (коэффициент асимметрии J_c
-0.3–0.8, σ — до 4.8), что делает ANOVA неуместным. p-значение перестановочное (10 000 перестановок),
-нормальное приближение с поправкой на связки приводится для сверки. Гипотеза В2 сравнивает две
-группы и проверяется односторонним тестом Манна–Уитни. На три основных теста при α = 0.05 применяется
-поправка Холма (Holm, 1979). Размеры эффекта сопровождаются 95% перцентильными бутстрэп-интервалами
-(10 000 повторов, каждая группа перевыбирается отдельно).
+Each hypothesis is tested on one statistic per run (the J_c of a replication, the σ of a run, the loop
+area), not on time steps, so the observations are independent. The ordered hypotheses MH and A1 are
+tested with the Jonckheere–Terpstra test (Jonckheere, 1954): it is non-parametric and sensitive
+precisely to an ordered alternative, while the distributions of J_c and especially σ are skewed (the
+skewness of J_c is 0.3–0.8 and that of σ reaches 4.8), which makes ANOVA inappropriate. The p-value is
+a permutation p-value (10 000 permutations); the normal approximation with a tie correction is reported
+for comparison. Hypothesis A2 compares two groups and is tested with a one-sided Mann–Whitney test. The
+Holm correction (Holm, 1979) is applied to the three main tests at α = 0.05. Effect sizes come with 95%
+percentile bootstrap intervals (10 000 resamples, each group resampled separately).
 
-### Механизм на полных данных
+### The mechanism in the full data
 
-До проверки гипотез мы убедились, что дилеры действуют на рынок так, как задумано. Хедж идёт по
-тренду при короткой гамме и против тренда при длинной: медианная корреляция потока дилеров с
-изменением цены на предыдущем шаге равна 0.097 и −0.109. Доля дилеров в исполненном агрессивном
-объёме — 10.9% и 10.5%.
+Before testing the hypotheses we checked that the dealers act on the market as intended. The hedge
+follows the trend under short gamma and trades against it under long gamma: the median correlation of
+the dealers' flow with the price change on the previous step is 0.097 and −0.109. Dealers account for
+10.9% and 10.5% of the executed aggressive volume.
 
-Дилеры влияют на стадность только через ценовое слагаемое в поле чартиста. Его силу мы измеряем как
-κ — наклон лог-доходности по намагниченности чартистов, умноженный на a2/v1: ценовое слагаемое
-содержит κ·m и действует как добавка к глобальной связи. По всей сетке J короткая гамма усиливает
-канал в 1.10 раза [1.01; 1.26] — ровно на величину множителя Фрея M = 1/(1 + λΓ_book) = 1.10
-(Frey & Stremme, 1997), вычисленного по измеренной глубине книги и медианной гамме книги дилеров.
-Длинная гамма канал не ослабляет: 1.03 [0.91; 1.17] при прогнозе 0.92. При J = J_fix порядок
-κ(short) > κ(none) > κ(long) выполнен (0.175; 0.159; 0.138), но интервалы широкие:
-1.10 [0.79; 1.39] и 0.86 [0.58; 1.28].
+Dealers affect herding only through the price term in the chartist field. We measure its strength as
+κ, the slope of the log return on the chartist magnetisation multiplied by a2/v1: the price term then
+contains κ·m and acts as an addition to the global coupling. Over the whole J grid, short gamma
+strengthens this channel by a factor of 1.10 [1.01; 1.26], exactly the Frey multiplier
+M = 1/(1 + λΓ_book) = 1.10 (Frey & Stremme, 1997) computed from the measured book depth and the median
+gamma of the dealers' book. Long gamma does not weaken the channel: 1.03 [0.91; 1.17] against a
+prediction of 0.92. At J = J_fix the order κ(short) > κ(none) > κ(long) holds (0.175; 0.159; 0.138), but
+the intervals are wide: 1.10 [0.79; 1.39] and 0.86 [0.58; 1.28].
 
-Важно, что множитель при n₀ — около 1.10, а не 1.25, на которые рассчитывалась мощность. Правило
-n₀ из prereg (λ|Γ| = 0.2) считает гамму стрэддла у денег, а реальная гамма лестницы ниже: стрэддлы
-выпускаются по текущей цене и затем уходят от денег. Медианная гамма книги при n₀ — 80.8 на 240
-стрэддлов. Даже с оценкой λ = 0.0018 из калибровки (журнал prereg, 02.12.2026) M = 1/(1 − 0.0018·80.8) ≈ 1.17. Это ограничение
-дизайна, а не ошибка счёта: размер книги выбран по заранее зафиксированному правилу.
+Importantly, the multiplier at n₀ is about 1.10, not the 1.25 assumed in the power calculation. The
+prereg rule for n₀ (λ|Γ| = 0.2) uses the gamma of an at-the-money straddle, whereas the actual gamma of
+the ladder is lower: straddles are issued at the current price and then drift away from the money. The
+median gamma of the book at n₀ is 80.8 for 240 straddles. Even with the calibration estimate
+λ = 0.0018 (prereg change log, 2 December 2026), M = 1/(1 − 0.0018·80.8) ≈ 1.17. This is a limitation of
+the design, not a computational error: the book size was set by a rule fixed in advance.
 
-### Главная гипотеза (Г): критическая связь
+### Main hypothesis (MH): the critical coupling
 
-- **Величина:** J_c = argmax_J χ(J), χ(J) = N_ch·Var_t(|m_t|), с уточнением вершиной параболы.
-- **H₀:** распределения J_c в трёх конфигурациях одинаковы. **H₁:** J_c(short) ≤ J_c(none) ≤ J_c(long),
-  хотя бы одно неравенство строгое.
-- **Тест:** Джонкхира–Терпстры, односторонний, α = 0.05; 60 репликаций на конфигурацию.
-- **Результат:** J = 5268, перестановочное p = 0.639 (нормальное приближение: z = −0.35, p = 0.636),
-  с поправкой Холма p = 1.
-- **Размер эффекта:** med J_c(none) − med J_c(short) = 0.080 [−0.013; 0.180];
-  med J_c(long) − med J_c(none) = −0.106 [−0.178; 0.049]; τ Кендалла между порядком конфигурации
-  и J_c = −0.020 [−0.130; 0.091].
-- **Вывод:** H₀ не отвергается. Данные не позволяют утверждать, что знак гаммы дилеров сдвигает
-  критическую связь в предсказанном порядке.
+- **Quantity:** J_c = argmax_J χ(J), χ(J) = N_ch·Var_t(|m_t|), refined by the vertex of a parabola.
+- **H₀:** the distributions of J_c in the three configurations are identical. **H₁:**
+  J_c(short) ≤ J_c(none) ≤ J_c(long), with at least one inequality strict.
+- **Test:** Jonckheere–Terpstra, one-sided, α = 0.05; 60 replications per configuration.
+- **Result:** J = 5268, permutation p = 0.639 (normal approximation: z = −0.35, p = 0.636);
+  Holm-adjusted p = 1.
+- **Effect size:** med J_c(none) − med J_c(short) = 0.080 [−0.013; 0.180];
+  med J_c(long) − med J_c(none) = −0.106 [−0.178; 0.049]; Kendall's τ between the configuration order
+  and J_c = −0.020 [−0.130; 0.091].
+- **Conclusion:** H₀ is not rejected. The data do not support the claim that the sign of the dealers'
+  gamma shifts the critical coupling in the predicted order.
 
-Кривые χ(J) трёх конфигураций практически совпадают (рис. F4), как и средняя намагниченность (рис. F5):
-средние short и long лежат внутри разброса репликаций без дилеров. Распределения J_c (рис. F6) широкие:
-стандартное отклонение 0.21–0.28 при медианах 0.38–0.49. Короткая гамма сдвигает медиану J_c вниз,
-в сторону гипотезы, на 0.08, но интервал накрывает ноль. Длинная гамма, вопреки гипотезе, тоже
-сдвигает медиану вниз — на 0.11, интервал также накрывает ноль. Это согласуется с механизмом: длинная
-гамма не ослабляет ценовой канал, поэтому и повышать J_c ей нечем. Пересчёт без репликаций с пиком
-на краю сетки (разведочно, 58/59/59 наблюдений) даёт тот же вывод: p = 0.693.
+The χ(J) curves of the three configurations practically coincide (Fig. F4), as does the mean
+magnetisation (Fig. F5): the short and long means lie within the spread of the replications without
+dealers. The distributions of J_c (Fig. F6) are wide: the standard deviation is 0.21–0.28 with medians
+of 0.38–0.49. Short gamma shifts the median J_c down, in the direction of the hypothesis, by 0.08, but
+the interval covers zero. Contrary to the hypothesis, long gamma also shifts the median down, by 0.11,
+and this interval covers zero as well. This agrees with the mechanism: long gamma does not weaken the
+price channel, so it has no means of raising J_c. Re-running the test without the replications whose
+peak lies at the edge of the grid (exploratory, 58/59/59 observations) gives the same conclusion:
+p = 0.693.
 
-### Гипотеза В1: волатильность
+### Auxiliary hypothesis A1: volatility
 
-- **Величина:** σ — стандартное отклонение лог-доходностей за шаг по шагам 501–1500 при J = J_fix = 1.0.
-- **H₀:** распределения σ одинаковы. **H₁:** σ(long) ≤ σ(none) ≤ σ(short), хотя бы одно неравенство строгое.
-- **Тест:** Джонкхира–Терпстры, односторонний, α = 0.05; 60 прогонов на конфигурацию.
-- **Результат:** J = 5767, перестановочное p = 0.166 (z = 0.96), с поправкой Холма p = 0.498.
-- **Размер эффекта:** med σ(short)/med σ(none) = 1.19 [0.94; 1.44]; med σ(none)/med σ(long) = 0.97 [0.85; 1.19].
-- **Вывод:** H₀ не отвергается.
+- **Quantity:** σ, the standard deviation of per-step log returns over steps 501–1500 at J = J_fix = 1.0.
+- **H₀:** the distributions of σ are identical. **H₁:** σ(long) ≤ σ(none) ≤ σ(short), with at least one
+  inequality strict.
+- **Test:** Jonckheere–Terpstra, one-sided, α = 0.05; 60 runs per configuration.
+- **Result:** J = 5767, permutation p = 0.166 (z = 0.96); Holm-adjusted p = 0.498.
+- **Effect size:** med σ(short)/med σ(none) = 1.19 [0.94; 1.44]; med σ(none)/med σ(long) = 0.97 [0.85; 1.19].
+- **Conclusion:** H₀ is not rejected.
 
-Короткая гамма повышает медианную волатильность на 19% — величина того же порядка, что предсказывает
-множитель Фрея, — но интервал накрывает единицу; длинная гамма волатильность не снижает (рис. F7,
-слева). Заранее заявленный вторичный анализ на σ непересекающихся 10-шаговых доходностей (вне
-поправки Холма) показывает то же направление сильнее: σ(short)/σ(none) = 1.36 [0.86; 2.11],
-σ(none)/σ(long) = 1.05 [0.64; 1.56], p = 0.093 (рис. F7, справа). Доходности за один шаг при J_fix
-в основном отражают скачки цены между лучшими заявками; на горизонте нескольких шагов этот шум
-усредняется — так же доходности выбирают при оценке реализованной волатильности
-(Aït-Sahalia, Mykland & Zhang, 2005).
+Short gamma raises median volatility by 19%, of the same order as the Frey multiplier predicts, but the
+interval covers one; long gamma does not lower volatility (Fig. F7, left). The pre-registered secondary
+analysis of σ of non-overlapping 10-step returns (outside the Holm family) shows the same direction more
+strongly: σ(short)/σ(none) = 1.36 [0.86; 2.11], σ(none)/σ(long) = 1.05 [0.64; 1.56], p = 0.093
+(Fig. F7, right). One-step returns at J_fix mostly reflect price jumps between the best quotes; over a
+horizon of several steps this noise averages out, which is also why returns are sampled at a coarser
+frequency when estimating realised volatility (Aït-Sahalia, Mykland & Zhang, 2005).
 
-### Гипотеза В2: гистерезис
+### Auxiliary hypothesis A2: hysteresis
 
-- **Величина:** площадь петли A = Σ_J |m↑(J) − m↓(J)|·ΔJ в одном длинном прогоне: J проходит сетку
-  вверх и вниз, 200 шагов на ступень, первые 50 не учитываются.
-- **H₀:** распределения A в конфигурациях short и none одинаковы. **H₁:** A(short) стохастически больше A(none).
-- **Тест:** Манна–Уитни, односторонний, α = 0.05; 60 петель на конфигурацию.
-- **Результат:** U = 1777, точное p = 0.549, с поправкой Холма p = 1.
-- **Размер эффекта:** P(A_short > A_none) = U/(n₁n₂) = 0.494 [0.388; 0.599];
+- **Quantity:** the loop area A = Σ_J |m↑(J) − m↓(J)|·ΔJ in one long run: J sweeps the grid up and
+  down, 200 steps per level, the first 50 of which are discarded.
+- **H₀:** the distributions of A in the short and none configurations are identical. **H₁:** A(short) is
+  stochastically larger than A(none).
+- **Test:** Mann–Whitney, one-sided, α = 0.05; 60 loops per configuration.
+- **Result:** U = 1777, exact p = 0.549; Holm-adjusted p = 1.
+- **Effect size:** P(A_short > A_none) = U/(n₁n₂) = 0.494 [0.388; 0.599];
   med A(short) − med A(none) = −0.0003 [−0.023; 0.022].
-- **Вывод:** H₀ не отвергается.
+- **Conclusion:** H₀ is not rejected.
 
-Петли всех трёх конфигураций почти замкнуты (рис. F8), медианные площади совпадают (0.225; 0.225;
-0.220). Скачкообразного перехода, который мог бы дать нелинейный хеджевый спрос (Gennotte & Leland,
-1990), при этом размере книги нет. Ненулевая площадь возникает в основном из-за шума: модуль в
-определении A делает её положительной и без гистерезиса.
+The loops of all three configurations are almost closed (Fig. F8), and the median areas coincide
+(0.225; 0.225; 0.220). At this book size there is no discontinuous transition of the kind that nonlinear
+hedging demand could produce (Gennotte & Leland, 1990). The non-zero area arises mainly from noise: the
+absolute value in the definition of A makes it positive even without hysteresis.
 
-### Сводка и поправка Холма
+### Summary and the Holm correction
 
-| Гипотеза | Тест | Статистика | p | p с поправкой Холма | Решение при α = 0.05 |
+| Hypothesis | Test | Statistic | p | Holm-adjusted p | Decision at α = 0.05 |
 |---|---|---|---|---|---|
-| Г: J_c(short) ≤ J_c(none) ≤ J_c(long) | Джонкхира–Терпстры | J = 5268 | 0.639 | 1 | H₀ не отвергается |
-| В1: σ(long) ≤ σ(none) ≤ σ(short) | Джонкхира–Терпстры | J = 5767 | 0.166 | 0.498 | H₀ не отвергается |
-| В2: A(short) > A(none) | Манна–Уитни | U = 1777 | 0.549 | 1 | H₀ не отвергается |
+| MH: J_c(short) ≤ J_c(none) ≤ J_c(long) | Jonckheere–Terpstra | J = 5268 | 0.639 | 1 | H₀ not rejected |
+| A1: σ(long) ≤ σ(none) ≤ σ(short) | Jonckheere–Terpstra | J = 5767 | 0.166 | 0.498 | H₀ not rejected |
+| A2: A(short) > A(none) | Mann–Whitney | U = 1777 | 0.549 | 1 | H₀ not rejected |
 
-Поправка Холма: наименьшее p (0.166) умножается на 3, следующее (0.549) на 2, последнее (0.639)
-на 1; скорректированные значения не убывают и обрезаются единицей. Ни одна гипотеза не отвергается
-ни с поправкой, ни без неё.
+Holm correction: the smallest p (0.166) is multiplied by 3, the next (0.549) by 2 and the last (0.639)
+by 1; the adjusted values are made non-decreasing and capped at one. No hypothesis is rejected, with or
+without the correction.
 
-### Предпосылки тестов
+### Test assumptions
 
-Независимость наблюдений обеспечена построением: каждое наблюдение — отдельная симуляция со своим
-сидом, у конфигураций непересекающиеся потоки сидов. Шкала порядковая. Тесты сравнивают сдвиг
-распределений корректно, если их формы похожи. Разброс в группах сопоставим: тест Флигнера–Киллина на
-равенство разброса не отвергает его для J_c (p = 0.378), σ (p = 0.152) и площади петли (p = 0.430).
-Формы σ различаются по асимметрии (1.2 у short против 4.8 и 4.2 у none и long — у последних
-несколько прогонов с очень высокой волатильностью), поэтому результат по В1 следует читать как
-проверку стохастической упорядоченности, а не сдвига медиан. Мы так и формулируем выводы.
+Independence of the observations holds by construction: each observation is a separate simulation with
+its own seed, and the configurations have disjoint seed streams. The scale is ordinal. The tests compare
+a shift of distributions correctly if their shapes are similar. The spread within groups is comparable:
+the Fligner–Killeen test does not reject equality of spread for J_c (p = 0.378), σ (p = 0.152) or the
+loop area (p = 0.430). The shapes of σ differ in skewness (1.2 for short against 4.8 and 4.2 for none
+and long, where a few runs have very high volatility), so the result for A1 should be read as a test of
+stochastic ordering, not of a shift in medians. We phrase the conclusions accordingly.
 
-### Разведочные анализы: размер книги
+### Exploratory analyses: book size
 
-Анализ чувствительности (рис. F9) не входит в семейство поправки Холма. На каждом из пяти размеров книги
-мы сравниваем медианы J_c при 30 репликациях на конфигурацию:
+The sensitivity analysis (Fig. F9) is not part of the Holm family. For each of the five book sizes we
+compare the medians of J_c with 30 replications per configuration:
 
-| Книга | M Фрея (short) | ΔJ_c = med short − med none | ДИ 95% | p (Джонкхир–Терпстра) |
+| Book | Frey M (short) | ΔJ_c = med short − med none | 95% CI | p (Jonckheere–Terpstra) |
 |---|---|---|---|---|
 | 0.25·n₀ = 60 | 1.02 | −0.025 | [−0.138; 0.082] | 0.069 |
 | 0.5·n₀ = 120 | 1.05 | +0.014 | [−0.121; 0.196] | 0.422 |
@@ -151,65 +156,68 @@ n₀ из prereg (λ|Γ| = 0.2) считает гамму стрэддла у д
 | 2·n₀ = 480 | 1.20 | −0.017 | [−0.212; 0.163] | 0.465 |
 | 4·n₀ = 960 | 1.42 | −0.101 | [−0.234; 0.024] | 0.072 |
 
-Наибольший сдвиг в сторону гипотезы — при самой большой книге: −0.10, p = 0.072. Но по пяти размерам
-устойчивого роста эффекта с размером книги нет, а p ≈ 0.07 встречается и при самой маленькой книге,
-где множитель Фрея 1.02 и эффекта не ожидается. При пяти тестах без поправки одно-два таких значения
-ожидаемы случайно, поэтому результат при 4·n₀ мы не считаем свидетельством эффекта. Рынок оставался
-устойчивым на всех размерах: прервано не более 2 прогонов из 630.
+The largest shift in the direction of the hypothesis occurs with the largest book: −0.10, p = 0.072.
+However, across the five sizes there is no consistent growth of the effect with book size, and p ≈ 0.07
+also appears with the smallest book, where the Frey multiplier is 1.02 and no effect is expected. With
+five uncorrected tests, one or two such values are expected by chance, so we do not treat the result at
+4·n₀ as evidence of an effect. The market remained stable at all sizes: at most 2 of 630 runs failed.
 
-### Итог
+### Summary of results
 
-Ни одна из трёх заранее зарегистрированных гипотез не подтверждается. Цепочка механизма при этом
-видна целиком. Хедж идёт в правильную сторону. Короткая гамма усиливает ценовой канал на величину
-множителя Фрея (в 1.10 раза), повышает волатильность на 19% и сдвигает J_c вниз на 0.08 — всё в
-направлении гипотез, но в пределах разброса между репликациями. Длинная гамма не действует
-симметрично: ценовой канал, волатильность и J_c у неё не отличаются от рынка без дилеров. Изменение
-ценового канала на 10% слишком мало, чтобы при 60 репликациях обнаружить сдвиг перехода: разброс J_c
-между репликациями (SD 0.21–0.28) в несколько раз больше, а минимальный обнаружимый сдвиг медиан (0.124)
-больше наблюдённого (0.080). Эффект мал прежде всего потому, что
-фактический множитель Фрея при книге n₀ — 1.10 вместо заложенных в дизайн 1.25.
+None of the three pre-registered hypotheses is supported. The mechanism, however, is visible along the
+whole chain. The hedge trades in the right direction. Short gamma strengthens the price channel by the
+Frey multiplier (a factor of 1.10), raises volatility by 19% and shifts J_c down by 0.08, all in the
+direction of the hypotheses but within the spread between replications. Long gamma does not act
+symmetrically: its price channel, volatility and J_c do not differ from the market without dealers. A
+10% change in the price channel is too small to detect a shift of the transition with 60 replications:
+the spread of J_c across replications (SD 0.21–0.28) is several times larger, and the minimum detectable
+shift in medians (0.124) exceeds the observed one (0.080). The effect is small primarily because the
+actual Frey multiplier for a book of n₀ is 1.10 instead of the 1.25 built into the design.
 
-Для реального рынка это означает, что при доле дилеров около 11% оборота хеджирование с короткой
-гаммой заметно усиливает краткосрочные ценовые движения (ср. эмпирический эффект хеджевого спроса на
-внутридневной моментум: Baltussen et al., 2021), но в нашей модели не обнаружено, чтобы оно
-переводило рынок в стадный режим при меньшей силе взаимодействия трейдеров. Отрицательный результат
-отчитывается так же подробно, как положительный, как требует prereg.
+For a real market this means that, with dealers at about 11% of turnover, short-gamma hedging noticeably
+amplifies short-term price moves (cf. the empirical effect of hedging demand on intraday momentum:
+Baltussen et al., 2021), but in our model we find no evidence that it pushes the market into the herding
+regime at a weaker interaction between traders. As the prereg requires, the negative result is reported
+in as much detail as a positive one would be.
 
-**Ограничения (часть C).** (1) Мощность главного теста при фактическом M ≈ 1.10 ниже заложенной:
-стандартная ошибка разности медиан J_c при 60 репликациях — 0.050, и тест с мощностью 80% обнаруживает
-сдвиг медиан от 0.124, тогда как наблюдённый сдвиг у короткой гаммы — 0.080. (2) Вывод условен на a2 = 30 —
-усиленном весе ценового тренда, без которого канал практически отсутствует (поправка 1). (3) Площадь
-петли с модулем смещена вверх шумом и плохо различает небольшой гистерезис. (4) Анализ
-чувствительности разведочный, без поправки на множественность.
+**Limitations (part C).** (1) The power of the main test at the actual M ≈ 1.10 is lower than designed:
+the standard error of the difference in median J_c with 60 replications is 0.050, so a test with 80%
+power detects a shift in medians of 0.124 or more, whereas the observed shift for short gamma is 0.080.
+(2) The conclusion is conditional on a2 = 30, the strengthened weight of the price trend without which
+the channel is practically absent (Amendment 1). (3) The loop area with an absolute value is biased
+upwards by noise and discriminates poorly against weak hysteresis. (4) The sensitivity analysis is
+exploratory, with no correction for multiplicity.
 
-## Приложение: рисунок → скрипт
+## Appendix: figure → script
 
-Все рисунки пересоздаются из сводных таблиц одной командой `python analysis/make_figures.py`; повторная
-сборка даёт те же файлы байт в байт. Подписи — в `report/figures/captions.md`.
+All figures are regenerated from the summary tables with a single command,
+`python analysis/make_figures.py`; a repeated build produces byte-identical files. The captions are in
+`report/figures/captions.md`.
 
-| Рисунок | Что показывает | Функция в `analysis/make_figures.py` | Данные |
+| Figure | What it shows | Function in `analysis/make_figures.py` | Data |
 |---|---|---|---|
-| F4 | χ(J) по конфигурациям, основной эксперимент | `plot_curves` | `results/summary/sweep.csv` |
-| F5 | среднее \|m\| после burn-in в зависимости от J | `plot_curves` | `results/summary/sweep.csv` |
-| F6 | J_c каждой репликации по конфигурациям | `plot_jc` | `results/summary/sweep.csv` |
-| F7 | σ при J_fix: за шаг (В1) и за 10 шагов (вторичный анализ) | `plot_samples` | `results/summary/sweep.csv` |
-| F8 | петли гистерезиса по конфигурациям | `plot_hysteresis_panels` | `results/summary/hysteresis.csv` |
-| F9 | ΔJ_c по размеру книги с множителем Фрея | `plot_sensitivity` | `results/summary/sweep.csv` |
+| F4 | χ(J) by configuration, main experiment | `plot_curves` | `results/summary/sweep.csv` |
+| F5 | mean \|m\| after burn-in as a function of J | `plot_curves` | `results/summary/sweep.csv` |
+| F6 | J_c of each replication by configuration | `plot_jc` | `results/summary/sweep.csv` |
+| F7 | σ at J_fix: per step (A1) and per 10 steps (secondary analysis) | `plot_samples` | `results/summary/sweep.csv` |
+| F8 | hysteresis loops by configuration | `plot_hysteresis_panels` | `results/summary/hysteresis.csv` |
+| F9 | ΔJ_c by book size with the Frey multiplier | `plot_sensitivity` | `results/summary/sweep.csv` |
 
-Воспроизведение всех чисел и рисунков раздела (из корня репозитория, окружение из `requirements.txt`):
+Reproducing all numbers and figures of this section (from the repository root, environment from
+`requirements.txt`):
 
 ```bash
-python experiments/run_sweep.py --scale main           # основной эксперимент, results/summary/sweep.csv
-python experiments/run_hysteresis.py --scale main      # петли гистерезиса, results/summary/hysteresis.csv
-python experiments/run_sweep.py --scale sensitivity    # ещё четыре размера книги в тот же файл
-python analysis/run_analysis.py                        # docs/results.md и таблицы results/summary/*.csv
-python analysis/make_figures.py                        # report/figures/F4–F9 и captions.md
+python experiments/run_sweep.py --scale main           # main experiment, results/summary/sweep.csv
+python experiments/run_hysteresis.py --scale main      # hysteresis loops, results/summary/hysteresis.csv
+python experiments/run_sweep.py --scale sensitivity    # four more book sizes, same file
+python analysis/run_analysis.py                        # docs/results.md and tables results/summary/*.csv
+python analysis/make_figures.py                        # report/figures/F4–F9 and captions.md
 ```
 
-Прогоны детерминированы сидами: повторный счёт на любой машине даёт те же значения. На 18 ядрах
-полный счёт занимает около 45 минут.
+The runs are deterministic given the seeds: recomputing on any machine gives the same values. On 18
+cores the full computation takes about 45 minutes.
 
-## Источники раздела
+## References for this section
 
 - Aït-Sahalia, Y., Mykland, P. A., & Zhang, L. (2005). How often to sample a continuous-time process in
   the presence of market microstructure noise. *Review of Financial Studies*, 18(2), 351–416.
