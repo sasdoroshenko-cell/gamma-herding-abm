@@ -101,8 +101,9 @@ interval covers one; long gamma does not lower volatility (Fig. F7, left). The p
 analysis of σ of non-overlapping 10-step returns (outside the Holm family) shows the same direction more
 strongly: σ(short)/σ(none) = 1.36 [0.86; 2.11], σ(none)/σ(long) = 1.05 [0.64; 1.56], p = 0.093
 (Fig. F7, right). One-step returns at J_fix mostly reflect price jumps between the best quotes; over a
-horizon of several steps this noise averages out, which is also why returns are sampled at a coarser
-frequency when estimating realised volatility (Aït-Sahalia, Mykland & Zhang, 2005).
+horizon of several steps this noise averages out. Sampling returns at a coarser frequency is the simple
+remedy for such microstructure noise in realised volatility when the noise is not modelled explicitly
+(Aït-Sahalia, Mykland & Zhang, 2005).
 
 ### Auxiliary hypothesis A2: hysteresis
 
