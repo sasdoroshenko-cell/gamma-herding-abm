@@ -273,32 +273,32 @@ class HypothesisReport:
 
     def conclusion(self) -> str:
         p = self.p_holm if not isnan(self.p_holm) else self.p_value
-        which = 'с поправкой Холма' if not isnan(self.p_holm) else 'без поправки'
+        which = 'Holm-adjusted' if not isnan(self.p_holm) else 'unadjusted'
         if p <= self.alpha:
-            text = (f"H₀ отвергается: p {which} = {p:.4g} ≤ α = {self.alpha}. "
-                    f"Данные согласуются с H₁: {self.direction}.")
+            text = (f"H₀ is rejected: {which} p = {p:.4g} ≤ α = {self.alpha}. "
+                    f"The data agree with H₁: {self.direction}.")
             if self.ordered:
-                text += (" Тест подтверждает упорядоченный сдвиг в целом; какие из двух неравенств "
-                         "строгие, показывают доверительные интервалы разностей (отношений) медиан.")
+                text += (" The test supports the ordered shift as a whole; which of the two inequalities "
+                         "are strict is shown by the confidence intervals of the differences (ratios) of medians.")
             return text
-        return (f"H₀ не отвергается: p {which} = {p:.4g} > α = {self.alpha}. "
-                f"По этим данным нельзя утверждать, что {self.direction}.")
+        return (f"H₀ is not rejected: {which} p = {p:.4g} > α = {self.alpha}. "
+                f"The data do not support the claim that {self.direction}.")
 
     def to_markdown(self) -> str:
         n = ', '.join(f"{k}: {v}" for k, v in self.n.items())
         lines = [f"**{self.key}. {self.quantity}**", '',
                  f"- H₀: {self.h0}", f"- H₁: {self.h1}",
-                 f"- Тест: {self.test}; α = {self.alpha}",
-                 f"- Наблюдений (репликаций): {n}",
-                 f"- Статистика: {self.statistic_name} = {self.statistic:.4g}",
-                 f"- p-значение: {self.p_value:.4g} ({self.p_note})"]
+                 f"- Test: {self.test}; α = {self.alpha}",
+                 f"- Observations (replications): {n}",
+                 f"- Statistic: {self.statistic_name} = {self.statistic:.4g}",
+                 f"- p-value: {self.p_value:.4g} ({self.p_note})"]
         if not isnan(self.p_holm):
-            lines.append(f"- p с поправкой Холма: {self.p_holm:.4g}")
+            lines.append(f"- Holm-adjusted p: {self.p_holm:.4g}")
         for k, v in self.extra.items():
             lines.append(f"- {k}: {v:.4g}" if isinstance(v, float) else f"- {k}: {v}")
         for e in self.effects:
-            lines.append(f"- {e.name}: {e.estimate:.4g}, ДИ 95% [{e.low:.4g}; {e.high:.4g}]")
-        lines.append(f"- Вывод: {self.conclusion()}")
+            lines.append(f"- {e.name}: {e.estimate:.4g}, 95% CI [{e.low:.4g}; {e.high:.4g}]")
+        lines.append(f"- Conclusion: {self.conclusion()}")
         return '\n'.join(lines)
 
     def to_row(self) -> dict:
@@ -323,16 +323,16 @@ def main_hypothesis_test(jc: dict, n_perm=C.N_PERM, n_boot=C.N_BOOT, rng=None) -
         bootstrap_ci(median_difference, [n, s], n_boot, rng=rng, name='med J_c(none) − med J_c(short)'),
         bootstrap_ci(median_difference, [l, n], n_boot, rng=rng, name='med J_c(long) − med J_c(none)'),
         bootstrap_ci(kendall_tau_groups, [s, n, l], n_boot, rng=rng,
-                     name='τ Кендалла между порядком конфигурации (short = 1, none = 2, long = 3) и J_c'),
+                     name="Kendall's τ between the configuration order (short = 1, none = 2, long = 3) and J_c"),
     ]
     return HypothesisReport(
-        key='Г', quantity='критическая связь J_c = argmax_J χ(J)',
+        key='MH', quantity='critical coupling J_c = argmax_J χ(J)',
         direction='J_c(short) < J_c(none) < J_c(long)',
-        h0='распределения J_c в трёх конфигурациях одинаковы',
-        h1='J_c(short) ≤ J_c(none) ≤ J_c(long), хотя бы одно неравенство строгое',
-        test='Джонкхира–Терпстры, односторонний', statistic_name='J', statistic=jt.statistic,
+        h0='the distributions of J_c in the three configurations are identical',
+        h1='J_c(short) ≤ J_c(none) ≤ J_c(long), with at least one inequality strict',
+        test='Jonckheere–Terpstra, one-sided', statistic_name='J', statistic=jt.statistic,
         p_value=jt.p_perm, p_note=_perm_note(jt), n={k: len(v) for k, v in zip(ORDER, (s, n, l))},
-        effects=effects, extra={'z (нормальное приближение)': jt.z, 'p (нормальное приближение)': jt.p_asymptotic}, ordered=True)
+        effects=effects, extra={'z (normal approximation)': jt.z, 'p (normal approximation)': jt.p_asymptotic}, ordered=True)
 
 
 def volatility_test(sigma: dict, n_perm=C.N_PERM, n_boot=C.N_BOOT, rng=None, horizon: int = 1) -> HypothesisReport:
@@ -349,15 +349,15 @@ def volatility_test(sigma: dict, n_perm=C.N_PERM, n_boot=C.N_BOOT, rng=None, hor
         bootstrap_ci(median_ratio, [n, l], n_boot, rng=rng, name='med σ(none) / med σ(long)'),
     ]
     return HypothesisReport(
-        key='В1' if horizon == 1 else f'В1, вторичный анализ ({horizon} шагов)',
-        quantity='σ лог-доходностей при J = J_fix' if horizon == 1 else
-                 f'σ непересекающихся {horizon}-шаговых лог-доходностей при J = J_fix',
+        key='A1' if horizon == 1 else f'A1, secondary analysis ({horizon} steps)',
+        quantity='σ of log returns at J = J_fix' if horizon == 1 else
+                 f'σ of non-overlapping {horizon}-step log returns at J = J_fix',
         direction='σ(long) < σ(none) < σ(short)',
-        h0='распределения σ в трёх конфигурациях одинаковы',
-        h1='σ(long) ≤ σ(none) ≤ σ(short), хотя бы одно неравенство строгое',
-        test='Джонкхира–Терпстры, односторонний', statistic_name='J', statistic=jt.statistic,
+        h0='the distributions of σ in the three configurations are identical',
+        h1='σ(long) ≤ σ(none) ≤ σ(short), with at least one inequality strict',
+        test='Jonckheere–Terpstra, one-sided', statistic_name='J', statistic=jt.statistic,
         p_value=jt.p_perm, p_note=_perm_note(jt), n={k: len(v) for k, v in zip(ORDER, (s, n, l))},
-        effects=effects, extra={'z (нормальное приближение)': jt.z, 'p (нормальное приближение)': jt.p_asymptotic}, ordered=True)
+        effects=effects, extra={'z (normal approximation)': jt.z, 'p (normal approximation)': jt.p_asymptotic}, ordered=True)
 
 
 def hysteresis_test(area: dict, n_boot=C.N_BOOT, rng=None) -> HypothesisReport:
@@ -370,19 +370,19 @@ def hysteresis_test(area: dict, n_boot=C.N_BOOT, rng=None) -> HypothesisReport:
         bootstrap_ci(median_difference, [s, n], n_boot, rng=rng, name='med A(short) − med A(none)'),
     ]
     return HypothesisReport(
-        key='В2', quantity='площадь петли гистерезиса A',
-        direction='A(short) стохастически больше A(none)',
-        h0='распределения A в конфигурациях short и none одинаковы',
-        h1='A(short) стохастически больше A(none)',
-        test='Манна–Уитни, односторонний', statistic_name='U', statistic=mw.u, p_value=mw.p,
-        p_note='точное' if mw.method == 'exact' else 'нормальное приближение с поправкой на связки',
+        key='A2', quantity='area of the hysteresis loop A',
+        direction='A(short) is stochastically larger than A(none)',
+        h0='the distributions of A in the short and none configurations are identical',
+        h1='A(short) is stochastically larger than A(none)',
+        test='Mann–Whitney, one-sided', statistic_name='U', statistic=mw.u, p_value=mw.p,
+        p_note='exact' if mw.method == 'exact' else 'normal approximation with a tie correction',
         n={'short': mw.n1, 'none': mw.n2}, effects=effects)
 
 
 def _perm_note(jt: JTResult) -> str:
     if jt.exact:
-        return f'точное, по всем {jt.n_perm} перестановкам меток'
-    return f'перестановочное, {jt.n_perm} перестановок'
+        return f'exact, over all {jt.n_perm} permutations of the labels'
+    return f'permutation, {jt.n_perm} permutations'
 
 
 def apply_holm(reports, alpha: float = C.ALPHA):
