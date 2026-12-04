@@ -1,12 +1,12 @@
-# Рисунки результатов: подписи и скрипты
+# Figures of the results: captions and scripts
 
-Все рисунки пересоздаются одной командой `python analysis/make_figures.py` из сводных таблиц полных прогонов (тег `config-v1`).
+All figures are regenerated with one command, `python analysis/make_figures.py`, from the summary tables of the full runs (tag `config-v1`).
 
-| Рисунок | Подпись | Функция в analysis/make_figures.py | Данные |
+| Figure | Caption | Function in analysis/make_figures.py | Data |
 |---|---|---|---|
-| `F4_chi.png` | Восприимчивость χ(J) = N_ch·Var(\|m\|) в основном эксперименте (книга n₀ = 240 стрэддлов, 60 репликаций на конфигурацию): линии — средние по репликациям, серая полоса — 10–90% квантили по репликациям без дилеров (none). short — короткая гамма дилеров, none — книга пуста, long — длинная гамма. | `plot_curves` | `results/summary/sweep.csv` |
-| `F5_m.png` | Среднее \|m\| после burn-in в зависимости от J, основной эксперимент; линии — средние по 60 репликациям, серая полоса — 10–90% квантили без дилеров (none). | `plot_curves` | `results/summary/sweep.csv` |
-| `F6_jc.png` | J_c каждой репликации (argmax χ(J) с уточнением параболой), основной эксперимент, 60 репликаций на конфигурацию; ящик — медиана и квартили; полые маркеры — пики на краю сетки (J_c равен краю). | `plot_jc` | `results/summary/sweep.csv` |
-| `F7_sigma.png` | σ лог-доходностей при J_fix = 1.0, основной эксперимент, 60 прогонов на конфигурацию: слева — доходности за один шаг (гипотеза В1), справа — непересекающиеся 10-шаговые доходности (вторичный анализ, раздел 10 prereg); логарифмическая шкала. | `plot_samples` | `results/summary/sweep.csv` |
-| `F8_hysteresis.png` | Петли гистерезиса: среднее \|m\| на ступени при росте J (сплошная линия) и при убывании (пунктир), среднее по 60 петлям на конфигурацию; 200 шагов на ступень, первые 50 не учитываются; заливка — площадь петли. Для long — описательно. | `plot_hysteresis_panels` | `results/summary/hysteresis.csv` |
-| `F9_sensitivity.png` | Анализ чувствительности: ΔJ_c = med J_c(short) − med J_c(none) с бутстрэп-ДИ 95% при пяти размерах книги дилеров (30 репликаций на конфигурацию и размер); под осью — размер книги в стрэддлах и множитель Фрея M = 1/(1 + λΓ_book) для short. Отрицательные значения — в направлении главной гипотезы. | `plot_sensitivity` | `results/summary/sweep.csv` |
+| `F4_chi.png` | Susceptibility χ(J) = N_ch·Var(\|m\|) in the main experiment (book n₀ = 240 straddles, 60 replications per configuration): lines are means over replications, the grey band is the 10–90% quantile range over the replications without dealers (none). short: short dealer gamma; none: empty book; long: long gamma. | `plot_curves` | `results/summary/sweep.csv` |
+| `F5_m.png` | Mean \|m\| after burn-in as a function of J, main experiment; lines are means over 60 replications, the grey band is the 10–90% quantile range without dealers (none). | `plot_curves` | `results/summary/sweep.csv` |
+| `F6_jc.png` | J_c of every replication (argmax χ(J) refined by a parabola), main experiment, 60 replications per configuration; the box shows the median and quartiles; hollow markers are peaks at the edge of the grid (J_c set to the edge). | `plot_jc` | `results/summary/sweep.csv` |
+| `F7_sigma.png` | σ of log returns at J_fix = 1.0, main experiment, 60 runs per configuration: left, one-step returns (hypothesis A1); right, non-overlapping 10-step returns (secondary analysis, prereg section 10); log scale. | `plot_samples` | `results/summary/sweep.csv` |
+| `F8_hysteresis.png` | Hysteresis loops: mean \|m\| per level with J increasing (solid line) and decreasing (dashed), averaged over 60 loops per configuration; 200 steps per level, the first 50 discarded; the shading is the loop area. Descriptive for long (hypothesis A2 compares short with none). | `plot_hysteresis_panels` | `results/summary/hysteresis.csv` |
+| `F9_sensitivity.png` | Sensitivity analysis: ΔJ_c = med J_c(short) − med J_c(none) with a 95% bootstrap CI for five sizes of the dealers' book (30 replications per configuration and size); below the axis, the book size in straddles and the Frey multiplier M = 1/(1 + λΓ_book) for short. Negative values are in the direction of the main hypothesis (MH). | `plot_sensitivity` | `results/summary/sweep.csv` |
