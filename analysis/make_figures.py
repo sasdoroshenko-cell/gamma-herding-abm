@@ -34,7 +34,7 @@ from experiments import config as C  # noqa: E402
 
 COLORS = {'short': '#e34948', 'none': '#8a8984', 'long': '#2a78d6'}
 MARKERS = {'short': 'o', 'none': 's', 'long': '^'}
-LABELS = {'short': 'short (короткая гамма)', 'none': 'none (книга пуста)', 'long': 'long (длинная гамма)'}
+LABELS = {'short': 'short (short gamma)', 'none': 'none (empty book)', 'long': 'long (long gamma)'}
 INK, INK_2, GRID = '#0b0b0b', '#52514e', '#e1e0d9'
 
 
@@ -65,10 +65,10 @@ def plot_curves(ax, df, jc, value, size_index=C.BASE_SIZE, ylabel=None, band=('n
             continue
         if config in band:
             ax.fill_between(c['J'], c['q10'], c['q90'], color=COLORS[config], alpha=0.18, lw=0,
-                            label=f'{config}: 10–90% репликаций')
+                            label=f'{config}: 10–90% of replications')
         ax.plot(c['J'], c['mean'], color=COLORS[config], lw=1.8, marker=MARKERS[config], ms=4, markevery=2,
                 label=LABELS[config])
-    ax.set_xlabel('сила локальной связи J')
+    ax.set_xlabel('local coupling J')
     ax.set_ylabel(ylabel or value)
     style(ax)
     ax.legend(fontsize=8, frameon=False)
@@ -96,7 +96,7 @@ def plot_samples(ax, samples: dict, ylabel, flags: dict = None, seed=0):
     style(ax)
     ax.grid(False, axis='x')
     if flagged_any:
-        ax.scatter([], [], facecolors='white', edgecolors=INK_2, marker='o', s=26, lw=1.2, label='пик на краю сетки')
+        ax.scatter([], [], facecolors='white', edgecolors=INK_2, marker='o', s=26, lw=1.2, label='peak at the edge of the grid')
         ax.legend(fontsize=8, frameon=False, loc='best')
 
 
@@ -104,7 +104,7 @@ def plot_jc(ax, jc, size_index=C.BASE_SIZE):
     d = jc[jc['size_index'] == size_index]
     samples = {c: d[d['config'] == c]['jc'].to_numpy() for c in C.CONFIGS}
     flags = {c: d[d['config'] == c]['edge'].to_numpy() for c in C.CONFIGS}
-    plot_samples(ax, samples, 'J_c репликации', flags)
+    plot_samples(ax, samples, 'J_c of a replication', flags)
 
 
 def plot_hysteresis(ax, df_h, sample, configs=('short', 'none', 'long')):
@@ -116,11 +116,11 @@ def plot_hysteresis(ax, df_h, sample, configs=('short', 'none', 'long')):
         d = used[used['config'] == config]
         if d.empty:
             continue
-        ax.plot(js, d[ups].mean().to_numpy(), color=COLORS[config], lw=1.8, label=f'{config}: J растёт')
+        ax.plot(js, d[ups].mean().to_numpy(), color=COLORS[config], lw=1.8, label=f'{config}: J increasing')
         ax.plot(js, d[[f'down_{J:.1f}' for J in js]].mean().to_numpy(), color=COLORS[config], lw=1.8, ls='--',
-                label=f'{config}: J убывает')
+                label=f'{config}: J decreasing')
     ax.set_xlabel('J')
-    ax.set_ylabel('среднее |m| на ступени')
+    ax.set_ylabel('mean |m| per level')
     style(ax)
     ax.legend(fontsize=7, frameon=False)
 
@@ -135,56 +135,58 @@ def plot_hysteresis_panels(axes, df_h, sample):
         up = d[ups].mean().to_numpy()
         down = d[[f'down_{J:.1f}' for J in js]].mean().to_numpy()
         ax.fill_between(js, up, down, color=COLORS[config], alpha=0.15, lw=0)
-        ax.plot(js, up, color=COLORS[config], lw=1.8, marker=MARKERS[config], ms=3.5, markevery=2, label='J растёт')
-        ax.plot(js, down, color=COLORS[config], lw=1.8, ls='--', label='J убывает')
-        ax.set_title(f'{LABELS[config]}, {len(d)} петель', fontsize=9, color=INK)
+        ax.plot(js, up, color=COLORS[config], lw=1.8, marker=MARKERS[config], ms=3.5, markevery=2, label='J increasing')
+        ax.plot(js, down, color=COLORS[config], lw=1.8, ls='--', label='J decreasing')
+        ax.set_title(f'{LABELS[config]}, {len(d)} loops', fontsize=9, color=INK)
         ax.set_xlabel('J')
         style(ax)
-    axes[0].set_ylabel('среднее |m| на ступени')
+    axes[0].set_ylabel('mean |m| per level')
     axes[0].legend(fontsize=8, frameon=False, loc='lower right')
 
 
 def plot_sensitivity(ax, sens):
     """F9: med J_c(short) - med J_c(none) with 95% CI against the book size (log scale in units of n0)."""
-    x = np.log2(sens['книга / n₀'].to_numpy())
+    x = np.log2(sens['book / n₀'].to_numpy())
     y = sens['ΔJ_c = med short − med none'].to_numpy()
-    lo, hi = sens['ДИ, нижняя'].to_numpy(), sens['ДИ, верхняя'].to_numpy()
+    lo, hi = sens['CI low'].to_numpy(), sens['CI high'].to_numpy()
     ax.axhline(0, color=INK_2, lw=0.9, ls='--')
     ax.errorbar(x, y, yerr=[y - lo, hi - y], fmt=MARKERS['short'], color=COLORS['short'], ms=6, lw=1.6, capsize=4)
-    labels = [f'{f:g}·n₀\n{b} стр.\nM = {m:.2f}' for f, b, m in
-              zip(sens['книга / n₀'], sens['книга'], sens['M по Фрею, short'])]
+    labels = [f'{f:g}·n₀\n{b} str.\nM = {m:.2f}' for f, b, m in
+              zip(sens['book / n₀'], sens['book'], sens['Frey M, short'])]
     ax.set_xticks(x, labels)
-    ax.set_xlabel('размер книги дилеров (под ним — множитель Фрея M для short)')
+    ax.set_xlabel('size of the dealers\' book (below it: Frey multiplier M for short)')
     ax.set_ylabel('ΔJ_c = med J_c(short) − med J_c(none)')
     style(ax)
     ax.grid(False, axis='x')
 
 
 CAPTIONS = {
-    'F4_chi.png': ('Восприимчивость χ(J) = N_ch·Var(|m|) в основном эксперименте (книга n₀ = {n0} стрэддлов, '
-                   '{reps} репликаций на конфигурацию): линии — средние по репликациям, серая полоса — 10–90% '
-                   'квантили по репликациям без дилеров (none). short — короткая гамма дилеров, none — книга '
-                   'пуста, long — длинная гамма.',
+    'F4_chi.png': ('Susceptibility χ(J) = N_ch·Var(|m|) in the main experiment (book n₀ = {n0} straddles, '
+                   '{reps} replications per configuration): lines are means over replications, the grey band is '
+                   'the 10–90% quantile range over the replications without dealers (none). short: short dealer '
+                   'gamma; none: empty book; long: long gamma.',
                    'plot_curves', 'results/summary/sweep.csv'),
-    'F5_m.png': ('Среднее |m| после burn-in в зависимости от J, основной эксперимент; линии — средние по {reps} '
-                 'репликациям, серая полоса — 10–90% квантили без дилеров (none).', 'plot_curves',
+    'F5_m.png': ('Mean |m| after burn-in as a function of J, main experiment; lines are means over {reps} '
+                 'replications, the grey band is the 10–90% quantile range without dealers (none).', 'plot_curves',
                  'results/summary/sweep.csv'),
-    'F6_jc.png': ('J_c каждой репликации (argmax χ(J) с уточнением параболой), основной эксперимент, {reps} '
-                  'репликаций на конфигурацию; ящик — медиана и квартили; полые маркеры — пики на краю сетки '
-                  '(J_c равен краю).', 'plot_jc', 'results/summary/sweep.csv'),
-    'F7_sigma.png': ('σ лог-доходностей при J_fix = {jfix:.1f}, основной эксперимент, {reps} прогонов на '
-                     'конфигурацию: слева — доходности за один шаг (гипотеза В1), справа — непересекающиеся '
-                     '{h}-шаговые доходности (вторичный анализ, раздел 10 prereg); логарифмическая шкала.',
+    'F6_jc.png': ('J_c of every replication (argmax χ(J) refined by a parabola), main experiment, {reps} '
+                  'replications per configuration; the box shows the median and quartiles; hollow markers are '
+                  'peaks at the edge of the grid (J_c set to the edge).', 'plot_jc', 'results/summary/sweep.csv'),
+    'F7_sigma.png': ('σ of log returns at J_fix = {jfix:.1f}, main experiment, {reps} runs per configuration: '
+                     'left, one-step returns (hypothesis A1); right, non-overlapping {h}-step returns (secondary '
+                     'analysis, prereg section 10); log scale.',
                      'plot_samples',
                      'results/summary/sweep.csv'),
-    'F8_hysteresis.png': ('Петли гистерезиса: среднее |m| на ступени при росте J (сплошная линия) и при убывании '
-                          '(пунктир), среднее по {reps} петлям на конфигурацию; 200 шагов на ступень, первые 50 не '
-                          'учитываются; заливка — площадь петли. Для long — описательно.',
+    'F8_hysteresis.png': ('Hysteresis loops: mean |m| per level with J increasing (solid line) and decreasing '
+                          '(dashed), averaged over {reps} loops per configuration; 200 steps per level, the first 50 '
+                          'discarded; the shading is the loop area. Descriptive for long (hypothesis A2 compares '
+                          'short with none).',
                           'plot_hysteresis_panels', 'results/summary/hysteresis.csv'),
-    'F9_sensitivity.png': ('Анализ чувствительности: ΔJ_c = med J_c(short) − med J_c(none) с бутстрэп-ДИ 95% '
-                           'при пяти размерах книги дилеров ({sreps} репликаций на конфигурацию и размер); под '
-                           'осью — размер книги в стрэддлах и множитель Фрея M = 1/(1 + λΓ_book) для short. '
-                           'Отрицательные значения — в направлении главной гипотезы.', 'plot_sensitivity',
+    'F9_sensitivity.png': ('Sensitivity analysis: ΔJ_c = med J_c(short) − med J_c(none) with a 95% bootstrap '
+                           'CI for five sizes of the dealers\' book ({sreps} replications per configuration and '
+                           'size); below the axis, the book size in straddles and the Frey multiplier '
+                           'M = 1/(1 + λΓ_book) for short. Negative values are in the direction of the main '
+                           'hypothesis (MH).', 'plot_sensitivity',
                            'results/summary/sweep.csv'),
 }
 
@@ -207,7 +209,7 @@ def make_all(summary_dir, out_dir, j_fix=None, size_index=C.BASE_SIZE, n_reps=C.
         grid = sorted(df['J'].unique())
         jc = sus.jc_table(df, n_reps=n_reps, grid=grid, size_index=size_index)
         for name, value, ylabel in (('F4_chi', 'chi', 'χ(J) = N_ch · Var(|m|)'),
-                                    ('F5_m', 'mean_abs_m', 'среднее |m| после burn-in')):
+                                    ('F5_m', 'mean_abs_m', 'mean |m| after burn-in')):
             fig, ax = plt.subplots(figsize=(6.4, 3.9))
             plot_curves(ax, df, jc, value, size_index, ylabel)
             _save(fig, os.path.join(out_dir, f'{name}.png'))
@@ -218,9 +220,9 @@ def make_all(summary_dir, out_dir, j_fix=None, size_index=C.BASE_SIZE, n_reps=C.
         written.append('F6_jc.png')
         if j_fix is not None:
             horizon_col = f'sigma_{C.SIGMA_HORIZON}'
-            panels = [('sigma', 'σ доходностей за один шаг')]
+            panels = [('sigma', 'σ of one-step returns')]
             if horizon_col in df:
-                panels.append((horizon_col, f'σ {C.SIGMA_HORIZON}-шаговых доходностей'))
+                panels.append((horizon_col, f'σ of {C.SIGMA_HORIZON}-step returns'))
             fig, axes = plt.subplots(1, len(panels), figsize=(4.4 * len(panels), 3.9), squeeze=False)
             for ax, (column, ylabel) in zip(axes[0], panels):
                 s = sus.volatility_sample(df, j_fix, size_index, n_reps, column=column)
@@ -249,10 +251,10 @@ def make_all(summary_dir, out_dir, j_fix=None, size_index=C.BASE_SIZE, n_reps=C.
 
 def write_captions(out_dir, written, j_fix, n_reps):
     """captions.md: caption, drawing function and data of every figure (appendix 'figure -> script')."""
-    lines = ['# Рисунки результатов: подписи и скрипты', '',
-             'Все рисунки пересоздаются одной командой `python analysis/make_figures.py` из сводных таблиц '
-             'полных прогонов (тег `config-v1`).', '',
-             '| Рисунок | Подпись | Функция в analysis/make_figures.py | Данные |', '|---|---|---|---|']
+    lines = ['# Figures of the results: captions and scripts', '',
+             'All figures are regenerated with one command, `python analysis/make_figures.py`, from the summary '
+             'tables of the full runs (tag `config-v1`).', '',
+             '| Figure | Caption | Function in analysis/make_figures.py | Data |', '|---|---|---|---|']
     for name in sorted(written):
         caption, func, data = CAPTIONS[name]
         caption = caption.format(n0=C.N0, reps=n_reps, jfix=j_fix if j_fix is not None else float('nan'),
@@ -271,7 +273,7 @@ def main():
     parser.add_argument('--reps', type=int, default=C.N_REPS)
     args = parser.parse_args()
     written = make_all(args.summary, args.out, args.j_fix, n_reps=args.reps, captions=True)
-    print('сохранено:', ', '.join(written) + ', captions.md' if written else 'нечего рисовать: нет сводных CSV')
+    print('saved:', ', '.join(written) + ', captions.md' if written else 'nothing to draw: no summary tables')
 
 
 if __name__ == '__main__':

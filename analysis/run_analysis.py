@@ -6,9 +6,9 @@ results/summary/tests.csv:
 
 1. failed runs, replaced replications and peaks at the edge of the grid (prereg, section 7);
 2. the three tests of the prereg with effect sizes, 95% bootstrap CIs and the Holm correction:
-   main hypothesis (J_c), H1 (sigma at J_fix), H2 (loop area);
+   main hypothesis MH (J_c), auxiliary hypotheses A1 (sigma at J_fix) and A2 (loop area);
 3. assumptions: spread and skewness of every sample, Fligner-Killeen test of equal spread;
-4. secondary analysis of H1 (10-step sigma, outside the Holm family; prereg, section 10);
+4. secondary analysis of A1 (10-step sigma, outside the Holm family; prereg, section 10);
 5. exploratory: the main test without edge peaks; sensitivity analysis over the five book sizes;
    the mechanism on the full data (price channel kappa, hedge direction, Frey multiplier).
 
@@ -42,9 +42,8 @@ def by_config(frame, column):
 
 def describe(samples: dict, name: str) -> list:
     d = st.describe_samples(samples)
-    lines = [f'**{name}** (Флигнер–Киллин, равенство разброса: p = {d.attrs.get("fligner_p", float("nan")):.3g})', '',
-             md_table(d.rename(columns={'sample': 'конфигурация', 'median': 'медиана', 'iqr': 'IQR',
-                                        'mean': 'среднее', 'sd': 'SD', 'skewness': 'асимметрия'})), '']
+    lines = [f'**{name}** (Fligner–Killeen test of equal spread: p = {d.attrs.get("fligner_p", float("nan")):.3g})', '',
+             md_table(d.rename(columns={'sample': 'configuration', 'iqr': 'IQR', 'sd': 'SD'})), '']
     return lines
 
 
@@ -63,16 +62,16 @@ def sensitivity(df: pd.DataFrame, lam: float) -> pd.DataFrame:
         diff = st.bootstrap_ci(st.median_difference, [g['short'], g['none']], rng=rng)
         jt = st.jonckheere_terpstra([g['short'], g['none'], g['long']], rng=rng)
         runs = df[(df['size_index'] == s) & ~df['failed']]
-        row = {'книга / n₀': factor, 'книга': int(factor * C.N0)}
+        row = {'book / n₀': factor, 'book': int(factor * C.N0)}
         for side in ('short', 'long'):
             gamma = runs[runs['config'] == side]['dealer_gamma'].median()
-            row[f'M по Фрею, {side}'] = 1 / (1 + lam * gamma)
+            row[f'Frey M, {side}'] = 1 / (1 + lam * gamma)
         row.update({'med J_c short': np.median(g['short']), 'med J_c none': np.median(g['none']),
                     'med J_c long': np.median(g['long']),
-                    'ΔJ_c = med short − med none': diff.estimate, 'ДИ 95%': f'[{diff.low:.3f}; {diff.high:.3f}]',
-                    'ДИ, нижняя': diff.low, 'ДИ, верхняя': diff.high,
-                    'p (JT)': jt.p_perm, 'пики на краю s/n/l': '/'.join(str(int(jc[jc.config == c]['edge'].sum())) for c in ORDER),
-                    'прервано': int(df[df['size_index'] == s]['failed'].sum())})
+                    'ΔJ_c = med short − med none': diff.estimate, '95% CI': f'[{diff.low:.3f}; {diff.high:.3f}]',
+                    'CI low': diff.low, 'CI high': diff.high,
+                    'p (JT)': jt.p_perm, 'edge peaks s/n/l': '/'.join(str(int(jc[jc.config == c]['edge'].sum())) for c in ORDER),
+                    'failed runs': int(df[df['size_index'] == s]['failed'].sum())})
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -82,12 +81,12 @@ def mechanism(df: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for c in ORDER:
         g = base[base['config'] == c]
-        rows.append({'конфигурация': c,
-                     'κ при J_fix': g[np.abs(g['J'] - C.J_FIX) < 1e-9]['kappa'].median(),
-                     'κ по всей сетке': g['kappa'].median(),
-                     'corr(поток дилеров, Δp_{t−1})': g['corr_flow_past_move'].median(),
-                     'доля дилеров в обороте': g['dealer_share'].median(),
-                     'гамма книги': g['dealer_gamma'].median()})
+        rows.append({'configuration': c,
+                     'κ at J_fix': g[np.abs(g['J'] - C.J_FIX) < 1e-9]['kappa'].median(),
+                     'κ over the whole grid': g['kappa'].median(),
+                     'corr(dealer flow, Δp_{t−1})': g['corr_flow_past_move'].median(),
+                     'dealer share of volume': g['dealer_share'].median(),
+                     'book gamma': g['dealer_gamma'].median()})
     return pd.DataFrame(rows)
 
 
@@ -114,16 +113,16 @@ def kappa_ratios(df: pd.DataFrame, lam: float) -> pd.DataFrame:
     base = df[(df['size_index'] == C.BASE_SIZE) & ~df['failed']]
     rng = np.random.default_rng([C.ANALYSIS_SEED, 20])
     rows = []
-    for where, sel in (('J = J_fix', base[np.abs(base['J'] - C.J_FIX) < 1e-9]), ('вся сетка J', base)):
+    for where, sel in (('J = J_fix', base[np.abs(base['J'] - C.J_FIX) < 1e-9]), ('whole J grid', base)):
         k0 = sel[sel['config'] == 'none']['kappa'].to_numpy()
         for side in ('short', 'long'):
             k = sel[sel['config'] == side]['kappa'].to_numpy()
             boot = [np.median(rng.choice(k, len(k))) / np.median(rng.choice(k0, len(k0))) for _ in range(C.N_BOOT)]
             lo, hi = np.percentile(boot, [100 * (1 - C.CI_LEVEL) / 2, 100 * (1 + C.CI_LEVEL) / 2])
             gamma = base[base['config'] == side]['dealer_gamma'].median()
-            rows.append({'где': where, 'конфигурация': side, 'прогонов': len(k),
-                         'κ / κ(none)': np.median(k) / np.median(k0), 'ДИ 95%': f'[{lo:.2f}; {hi:.2f}]',
-                         'M по Фрею': 1 / (1 + lam * gamma)})
+            rows.append({'where': where, 'configuration': side, 'runs': len(k),
+                         'κ / κ(none)': np.median(k) / np.median(k0), '95% CI': f'[{lo:.2f}; {hi:.2f}]',
+                         'Frey M': 1 / (1 + lam * gamma)})
     return pd.DataFrame(rows)
 
 
@@ -145,7 +144,7 @@ def main():
     secondary = st.volatility_test(by_config(vol10, f'sigma_{C.SIGMA_HORIZON}'), horizon=C.SIGMA_HORIZON)
     no_edge = jc[~jc['edge']]
     main_no_edge = st.main_hypothesis_test(by_config(no_edge, 'jc'))
-    main_no_edge.key = 'Г без пиков на краю (разведочно)'
+    main_no_edge.key = 'MH without edge peaks (exploratory)'
 
     jc_groups = by_config(jc, 'jc')
     se, mds = min_detectable_shift(jc_groups['none'], jc_groups['short'])
@@ -160,53 +159,55 @@ def main():
     ratios.to_csv(os.path.join(SUMMARY, 'kappa_ratios.csv'), index=False)
 
     failures = sus.failure_report(df, None)
-    hyst_fail = h.groupby('config').agg(петель=('failed', 'size'), прервано=('failed', 'sum')).reset_index()
-    edges = jc.groupby('config').agg(репликаций=('edge', 'size'), пиков_на_краю=('edge', 'sum'),
-                                     из_них_у_упавшего_соседа=('neighbour_failed', 'sum')).reset_index()
+    hyst_fail = h.groupby('config').agg(loops=('failed', 'size'), failed=('failed', 'sum')).reset_index()
+    edges = jc.groupby('config').agg(replications=('edge', 'size'), edge_peaks=('edge', 'sum'),
+                                     next_to_a_failed_run=('neighbour_failed', 'sum')).reset_index()
 
     lines = [
-        '# Результаты полных прогонов', '',
-        f'Создано скриптом `analysis/run_analysis.py` {date.today():%d.%m.%Y}. Код: {code}. '
-        f'Данные: `results/summary/sweep.csv` ({len(df)} прогонов), `results/summary/hysteresis.csv` ({len(h)} петель), '
-        f'модель {df["model"].iloc[0]} (тег `config-v1`: a1 = {C.BASE.a1:g}, a2 = {C.BASE.a2:g}, '
+        '# Results of the full runs', '',
+        f'Generated by `analysis/run_analysis.py` on {date.today():%d.%m.%Y}. Code: {code}. '
+        f'Data: `results/summary/sweep.csv` ({len(df)} runs), `results/summary/hysteresis.csv` ({len(h)} loops), '
+        f'model {df["model"].iloc[0]} (tag `config-v1`: a1 = {C.BASE.a1:g}, a2 = {C.BASE.a2:g}, '
         f'mm_min_quote = {C.BASE.mm_min_quote}, n₀ = {C.N0}, J_fix = {C.J_FIX:g}, J_ref = {C.J_REF:g}). '
-        f'Машина: {platform.machine()}.', '',
-        f'Тесты: перестановочные p по {C.N_PERM} перестановкам, бутстрэп-ДИ 95% по {C.N_BOOT} повторам, '
-        f'α = {C.ALPHA}, поправка Холма на три основных теста.', '',
-        '## 1. Прерванные прогоны', '',
-        'Развёртки по J (раздел 7 prereg: прогон с пустым стаканом записывается, точка исключается из χ(J); '
-        'репликация с более чем 3 прерванными точками заменяется):', '',
+        f'Machine: {platform.machine()}.', '',
+        f'Tests: permutation p-values from {C.N_PERM} permutations, 95% bootstrap CIs from {C.N_BOOT} resamples, '
+        f'α = {C.ALPHA}, Holm correction over the three main tests (MH, A1, A2).', '',
+        '## 1. Failed runs', '',
+        'J sweeps (prereg, section 7: a run with an empty order book is recorded and its point is left out of '
+        'χ(J); a replication with more than 3 failed points is replaced):', '',
         md_table(failures), '',
-        'Петли гистерезиса (прерванная петля заменяется следующим сидом):', '', md_table(hyst_fail), '',
-        'Пики χ(J) на краю сетки в основном эксперименте (J_c берётся равным краю, флаг):', '', md_table(edges), '',
-        '## 2. Основные тесты с поправкой Холма', '',
+        'Hysteresis loops (a failed loop is replaced by the next seed):', '', md_table(hyst_fail), '',
+        'Peaks of χ(J) at the edge of the grid in the main experiment (J_c set to the edge, flagged):', '',
+        md_table(edges), '',
+        '## 2. Main tests with the Holm correction', '',
     ]
     for r in reports:
         lines += [r.to_markdown(), '']
-    lines += [f'Чувствительность главного теста: стандартная ошибка med J_c(none) − med J_c(short) по бутстрэпу '
-              f'{se:.3f}; минимальный сдвиг медиан, который односторонний тест при α = {C.ALPHA} обнаруживает с '
-              f'мощностью 80% (нормальное приближение), — {mds:.3f}.', '',
-              'Сводная таблица (`results/summary/tests.csv`):', '', md_table(table), '',
-              '## 3. Предпосылки', '',
-              'Наблюдения независимы по построению: каждый прогон — свой сид, у конфигураций непересекающиеся потоки '
-              'сидов. Шкала порядковая. Сходство формы распределений:', '']
-    lines += describe(by_config(jc, 'jc'), 'J_c (главная гипотеза)')
-    lines += describe(by_config(vol, 'sigma'), f'σ при J = {C.J_FIX:g} (В1)')
-    lines += describe(by_config(loops, 'area'), 'площадь петли A (В2)')
-    lines += ['## 4. Вторичный анализ В1 (раздел 10 prereg, вне поправки Холма)', '', secondary.to_markdown(), '',
-              '## 5. Разведочные анализы (в поправку Холма не входят)', '',
-              '### Главный тест без репликаций с пиком на краю сетки', '', main_no_edge.to_markdown(), '',
-              '### Анализ чувствительности по размеру книги', '',
-              f'По {C.N_REPS_SENSITIVITY} репликаций на конфигурацию и размер (на n₀ — первые '
-              f'{C.N_REPS_SENSITIVITY} валидных репликаций основного эксперимента). ΔJ_c с бутстрэп-ДИ, тест '
-              f'Джонкхира–Терпстры. M по Фрею = 1/(1 + λ·Γ_book), λ = {lam:.5f} — медиана (FVS(50) − спред)/50 '
-              'в прогонах none при n₀, Γ_book — медианная гамма книги в прогонах этого размера.', '',
-              md_table(sens.drop(columns=['ДИ, нижняя', 'ДИ, верхняя'])), '',
-              '### Механизм на полных данных (проверка A-10, основной эксперимент)', '',
-              'κ — сила ценового канала в поле чартиста; corr — корреляция потока дилеров с изменением цены '
-              'на предыдущем шаге (> 0 при short, < 0 при long).', '', md_table(mech), '',
-              'Отношение ценового канала к none с бутстрэп-ДИ 95% (отношение медиан по прогонам) и множитель Фрея '
-              f'M = 1/(1 + λΓ_book) при λ = {lam:.5f} и медианной гамме книги при n₀ '
+    lines += [f'Sensitivity of the main test: bootstrap standard error of med J_c(none) − med J_c(short) '
+              f'{se:.3f}; the smallest shift of medians that a one-sided test at α = {C.ALPHA} detects with 80% '
+              f'power (normal approximation) is {mds:.3f}.', '',
+              'Summary table (`results/summary/tests.csv`):', '', md_table(table), '',
+              '## 3. Assumptions', '',
+              'The observations are independent by construction: every run has its own seed, and the configurations '
+              'have disjoint seed streams. The scale is ordinal. Similarity of the shapes of the distributions:', '']
+    lines += describe(by_config(jc, 'jc'), 'J_c (MH)')
+    lines += describe(by_config(vol, 'sigma'), f'σ at J = {C.J_FIX:g} (A1)')
+    lines += describe(by_config(loops, 'area'), 'loop area A (A2)')
+    lines += ['## 4. Secondary analysis of A1 (prereg, section 10; outside the Holm family)', '', secondary.to_markdown(), '',
+              '## 5. Exploratory analyses (not part of the Holm family)', '',
+              '### Main test without the replications whose peak lies at the edge of the grid', '',
+              main_no_edge.to_markdown(), '',
+              '### Sensitivity analysis over the book size', '',
+              f'{C.N_REPS_SENSITIVITY} replications per configuration and size (at n₀, the first '
+              f'{C.N_REPS_SENSITIVITY} valid replications of the main experiment). ΔJ_c with a bootstrap CI, '
+              f'Jonckheere–Terpstra test. Frey M = 1/(1 + λ·Γ_book), λ = {lam:.5f} is the median of '
+              '(FVS(50) − spread)/50 in the none runs at n₀, Γ_book the median book gamma in the runs of that size.', '',
+              md_table(sens.drop(columns=['CI low', 'CI high'])), '',
+              '### The mechanism in the full data (check A-10, main experiment)', '',
+              'κ is the strength of the price channel in the chartist field; corr is the correlation of the dealers\' '
+              'flow with the price change on the previous step (> 0 for short, < 0 for long).', '', md_table(mech), '',
+              'Ratio of the price channel to none with a 95% bootstrap CI (ratio of medians over runs) and the Frey '
+              f'multiplier M = 1/(1 + λΓ_book) at λ = {lam:.5f} and the median book gamma at n₀ '
               '(`results/summary/kappa_ratios.csv`):', '', md_table(ratios), '']
     with open(os.path.join(ROOT, 'docs', 'results.md'), 'w') as f:
         f.write('\n'.join(lines))
@@ -216,7 +217,7 @@ def main():
     print('\n' + sens.to_string(index=False))
     print('\n' + mech.to_string(index=False))
     print('\n' + ratios.to_string(index=False))
-    print('\nсохранено: docs/results.md, results/summary/tests.csv, sensitivity.csv, kappa_ratios.csv')
+    print('\nsaved: docs/results.md, results/summary/tests.csv, sensitivity.csv, kappa_ratios.csv')
 
 
 if __name__ == '__main__':

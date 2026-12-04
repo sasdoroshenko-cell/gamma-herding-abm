@@ -173,9 +173,9 @@ def test_reports_of_the_three_hypotheses_with_holm():
     assert hyst.p_holm >= hyst.p_value
     for r in reports:
         text = r.to_markdown()
-        assert 'H₀' in text and 'ДИ 95%' in text and 'Холма' in text
+        assert 'H₀' in text and '95% CI' in text and 'Holm-adjusted' in text
     table = st.results_table(reports)
-    assert list(table['hypothesis']) == ['Г', 'В1', 'В2']
+    assert list(table['hypothesis']) == ['MH', 'A1', 'A2']
 
 
 def test_describe_samples_reports_spread_and_fligner():
