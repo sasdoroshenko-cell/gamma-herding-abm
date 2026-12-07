@@ -48,19 +48,25 @@ the dealers' flow with the price change on the previous step is 0.097 and −0.1
 
 Dealers affect herding only through the price term in the chartist field. We measure its strength as
 κ, the slope of the log return on the chartist magnetisation multiplied by a2/v1: the price term then
-contains κ·m and acts as an addition to the global coupling. Over the whole J grid, short gamma
-strengthens this channel by a factor of 1.10 [1.01; 1.26], exactly the Frey multiplier
-M = 1/(1 + λΓ_book) = 1.10 (Frey & Stremme, 1997) computed from the measured book depth and the median
-gamma of the dealers' book. Long gamma does not weaken the channel: 1.03 [0.91; 1.17] against a
-prediction of 0.92. At J = J_fix the order κ(short) > κ(none) > κ(long) holds (0.175; 0.159; 0.138), but
-the intervals are wide: 1.10 [0.79; 1.39] and 0.86 [0.58; 1.28].
+contains κ·m and acts as an addition to the global coupling. The Frey multiplier M = 1/(1 + λΓ_book)
+(Frey & Stremme, 1997) is computed with λ = 0.0018, the price shift per lot given by the prereg rule (the
+mean of (FVS(Q) − spread)/Q over Q = 10, 20 and 50 in the calibration runs), and the median gamma of the
+dealers' book; at n₀ it is 1.17 for short and 0.87 for long. Over the whole J grid, short gamma
+strengthens the channel by a factor of 1.10 [1.01; 1.26]: the prediction of 1.17 lies inside the interval,
+although the point estimate is lower. Long gamma does not weaken the channel: 1.03 [0.91; 1.17] against a
+prediction of 0.87, which lies outside the interval. At J = J_fix the order κ(short) > κ(none) > κ(long)
+holds (0.175; 0.159; 0.138), but the intervals are wide: 1.10 [0.79; 1.39] and 0.86 [0.58; 1.28], both
+covering the predictions.
 
-Importantly, the multiplier at n₀ is about 1.10, not the 1.25 assumed in the power calculation. The
-prereg rule for n₀ (λ|Γ| = 0.2) uses the gamma of an at-the-money straddle, whereas the actual gamma of
-the ladder is lower: straddles are issued at the current price and then drift away from the money. The
-median gamma of the book at n₀ is 80.8 for 240 straddles. Even with the calibration estimate
-λ = 0.0018 (prereg change log, 2 December 2026), M = 1/(1 − 0.0018·80.8) ≈ 1.17. This is a limitation of
-the design, not a computational error: the book size was set by a rule fixed in advance.
+Two remarks on λ and M. First, λ estimated on the full data with Q = 50 alone is lower (median 0.0011),
+because the book is deeper away from the best quotes and the price shift per lot falls with Q; the prereg
+rule applied to the full-data runs without dealers gives 0.0019–0.0020, close to the calibration value
+(docs/results.md). With λ = 0.0011 the multipliers would be 1.10 and 0.92. Second, even with λ = 0.0018
+the multiplier at n₀ is 1.17, not the 1.25 assumed in the power calculation. The prereg rule for n₀
+(λ|Γ| = 0.2) uses the gamma of an at-the-money straddle, whereas the actual gamma of the ladder is lower:
+straddles are issued at the current price and then drift away from the money. The median gamma of the
+book at n₀ is 80.8 for 240 straddles, which gives λ|Γ| ≈ 0.15. This is a limitation of the design, not a
+computational error: the book size was set by a rule fixed in advance.
 
 ### Main hypothesis (MH): the critical coupling
 
@@ -151,29 +157,32 @@ compare the medians of J_c with 30 replications per configuration:
 
 | Book | Frey M (short) | ΔJ_c = med short − med none | 95% CI | p (Jonckheere–Terpstra) |
 |---|---|---|---|---|
-| 0.25·n₀ = 60 | 1.02 | −0.025 | [−0.138; 0.082] | 0.069 |
-| 0.5·n₀ = 120 | 1.05 | +0.014 | [−0.121; 0.196] | 0.422 |
-| 1·n₀ = 240 | 1.10 | −0.087 | [−0.184; 0.096] | 0.916 |
-| 2·n₀ = 480 | 1.20 | −0.017 | [−0.212; 0.163] | 0.465 |
-| 4·n₀ = 960 | 1.42 | −0.101 | [−0.234; 0.024] | 0.072 |
+| 0.25·n₀ = 60 | 1.04 | −0.025 | [−0.138; 0.082] | 0.069 |
+| 0.5·n₀ = 120 | 1.08 | +0.014 | [−0.121; 0.196] | 0.422 |
+| 1·n₀ = 240 | 1.17 | −0.087 | [−0.184; 0.096] | 0.916 |
+| 2·n₀ = 480 | 1.38 | −0.017 | [−0.212; 0.163] | 0.465 |
+| 4·n₀ = 960 | 1.94 | −0.101 | [−0.234; 0.024] | 0.072 |
 
-The largest shift in the direction of the hypothesis occurs with the largest book: −0.10, p = 0.072.
-However, across the five sizes there is no consistent growth of the effect with book size, and p ≈ 0.07
-also appears with the smallest book, where the Frey multiplier is 1.02 and no effect is expected. With
+The largest shift in the direction of the hypothesis occurs with the largest book: −0.10, p = 0.072,
+where the Frey multiplier reaches 1.94. However, across the five sizes there is no consistent growth of
+the effect with book size, and p ≈ 0.07 also appears with the smallest book, where the Frey multiplier is
+1.04 and no effect is expected. With
 five uncorrected tests, one or two such values are expected by chance, so we do not treat the result at
 4·n₀ as evidence of an effect. The market remained stable at all sizes: at most 2 of 630 runs failed.
 
 ### Summary of results
 
 None of the three pre-registered hypotheses is supported. The mechanism, however, is visible along the
-whole chain. The hedge trades in the right direction. Short gamma strengthens the price channel by the
-Frey multiplier (a factor of 1.10), raises volatility by 19% and shifts J_c down by 0.08, all in the
+whole chain. The hedge trades in the right direction. Short gamma strengthens the price channel by a
+factor of 1.10, consistent with the Frey multiplier of 1.17, raises volatility by 19% and shifts J_c down
+by 0.08, all in the
 direction of the hypotheses but within the spread between replications. Long gamma does not act
 symmetrically: its price channel, volatility and J_c do not differ from the market without dealers. A
 10% change in the price channel is too small to detect a shift of the transition with 60 replications:
 the spread of J_c across replications (SD 0.21–0.28) is several times larger, and the minimum detectable
-shift in medians (0.124) exceeds the observed one (0.080). The effect is small primarily because the
-actual Frey multiplier for a book of n₀ is 1.10 instead of the 1.25 built into the design.
+shift in medians (0.124) exceeds the observed one (0.080). The effect is small because the dealers
+strengthen the price channel by only about 10%: the Frey multiplier for a book of n₀ is 1.17 instead of
+the 1.25 built into the design, and the measured amplification is lower still.
 
 For a real market this means that, with dealers at about 11% of turnover, short-gamma hedging noticeably
 amplifies short-term price moves (cf. the empirical effect of hedging demand on intraday momentum:
@@ -181,7 +190,7 @@ Baltussen et al., 2021), but in our model we find no evidence that it pushes the
 regime at a weaker interaction between traders. As the prereg requires, the negative result is reported
 in as much detail as a positive one would be.
 
-**Limitations (part C).** (1) The power of the main test at the actual M ≈ 1.10 is lower than designed:
+**Limitations (part C).** (1) The power of the main test at the actual M ≈ 1.17 (measured amplification 1.10) is lower than designed:
 the standard error of the difference in median J_c with 60 replications is 0.050, so a test with 80%
 power detects a shift in medians of 0.124 or more, whereas the observed shift for short gamma is 0.080.
 (2) The conclusion is conditional on a2 = 30, the strengthened weight of the price trend without which
