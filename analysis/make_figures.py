@@ -189,6 +189,14 @@ CAPTIONS = {
                            'the direction of the main '
                            'hypothesis (MH).', 'plot_sensitivity',
                            'results/summary/sweep.csv'),
+    'F10_frey.png': ('Local Frey comparison at J_fix = {jfix:.1f}: observed ratios of median one-step σ '
+                     'to none with pointwise 95% percentile bootstrap intervals (10 000 independent '
+                     'resamples over runs), and M = 1/(1 + λ·median Γ_book). The first {sreps} valid '
+                     'runs per configuration and size are used, including at n₀. Gamma is the signed '
+                     'dealer_gamma from these same runs, already averaged within each run. '
+                     'λ = {lam:.4f} is fixed from experiments/config.py; its uncertainty and that of '
+                     'gamma are not in the intervals. Exploratory, outside the Holm family.',
+                     'frey.summary.plot_f10 (python -m frey.summary)', 'results/summary/sweep.csv'),
 }
 
 
@@ -253,10 +261,13 @@ def make_all(summary_dir, out_dir, j_fix=None, size_index=C.BASE_SIZE, n_reps=C.
 def write_captions(out_dir, written, j_fix, n_reps):
     """captions.md: caption, drawing function and data of every figure (appendix 'figure -> script')."""
     lines = ['# Figures of the results: captions and scripts', '',
-             'All figures are regenerated with one command, `python analysis/make_figures.py`, from the summary '
-             'tables of the full runs (tag `config-v1`).', '',
-             '| Figure | Caption | Function in analysis/make_figures.py | Data |', '|---|---|---|---|']
-    for name in sorted(written):
+             'F4–F9 are regenerated with `python analysis/make_figures.py`; F10 with '
+             '`python -m frey.summary`. Both use the summary tables of the full runs (tag `config-v1`).', '',
+             '| Figure | Caption | Function / command | Data |', '|---|---|---|---|']
+    names = set(written)
+    if os.path.exists(os.path.join(out_dir, 'F10_frey.png')):
+        names.add('F10_frey.png')
+    for name in sorted(names, key=lambda x: int(x.split('_')[0][1:])):
         caption, func, data = CAPTIONS[name]
         caption = caption.format(n0=C.N0, lam=C.LAMBDA, reps=n_reps, jfix=j_fix if j_fix is not None else float('nan'),
                                  h=C.SIGMA_HORIZON, sreps=C.N_REPS_SENSITIVITY)

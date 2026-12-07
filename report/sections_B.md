@@ -1,8 +1,10 @@
 # Sections by member B for the joint report
 
-Prepared on 2 December 2026. All numbers come from reproducible computations documented in the
-[calibration notes](../docs/calibration.md). The text refers to Amendment 1: a1 = 0.6, a2 = 30,
+Updated on 8 December 2026. Calibration numbers come from the reproducible computations in the
+[calibration notes](../docs/calibration.md); F10 uses the full experiment summary under `config-v1`.
+The text refers to Amendment 1: a1 = 0.6, a2 = 30,
 v1 = 0.1. The values of J_ref, J_fix and n₀ were confirmed in the prereg change log on 2 December 2026.
+The [Hypotheses section](hypotheses.md) is ready for insertion into the common report.
 
 ## Empirical motivation
 
@@ -29,8 +31,9 @@ Sources: [Frey & Stremme, 1997](https://doi.org/10.1111/1467-9965.00036),
 ## Data and estimation
 
 The data are daily closing prices of the S&P 500 (^GSPC) from Yahoo Finance for 2015–2024: 2516 prices
-and 2515 log returns. The mean ACF of absolute returns over lags 1–20 is 0.285486 and the kurtosis is
-15.721439. Kurtosis is computed from central moments without bias correction, identically for the data
+and 2515 log returns. The mean ACF of absolute returns over lags 1–20 is 0.285486 and the excess kurtosis is
+15.721439. Excess kurtosis is the fourth central moment divided by the squared variance, minus three,
+without bias correction, identically for the data
 and the simulations. Missing trading observations are not interpolated.
 
 Two permitted market-maker parameters were estimated: the soft inventory limit and the minimum quote.
@@ -99,9 +102,66 @@ to be independent. If the denominator is not positive, the whole prediction is d
 Synthetic checks confirm the correct signs, the analytical multipliers and that no unstable steps are
 silently dropped.
 
-After the full runs, F10 will compare the local prediction with the ratios of median σ and their 95%
-bootstrap intervals. **No numerical conclusion from F10 is available yet**; debug checks are not used in
-place of the full results.
+### F10: comparison with the full experiment
+
+Figure F10 uses `results/summary/sweep.csv` (11 340 runs, model `783cf8ded8`) and the frozen
+`experiments/config.py::LAMBDA = 0.0018012766666666812`, displayed as **0.0018**. We do not refit λ
+to the observed volatility. At each of the five book sizes we take the first **30 valid runs per
+configuration at J_fix=1.0**, including the first 30 at n₀, as required for sensitivity analysis by
+Amendment 1. This gives 450 selected runs for short, none and long. None of the three failed runs
+in the full sweep occurred at J_fix; all three remain in the failure audit.
+
+The observed quantity is a **ratio of medians**, `R = median(σ_side)/median(σ_none)`, using the one-step
+σ column. Its pointwise 95% percentile bootstrap interval uses 10 000 resamples of the runs in each
+configuration independently. Equal replication numbers across configurations do not create pairs:
+their seed streams are disjoint. We do not resample time steps or treat the 999 returns within a run
+as independent observations.
+
+For the prediction we use `M = 1/(1 + λ·median(dealer_gamma))`. The gamma column is the signed total
+gamma of all 12 dealers, already averaged within a run. We take its median over the **same selected
+J_fix runs** used for the corresponding σ numerator. This is a summary-level plug-in approximation,
+not an average of the per-step multipliers, which cannot be recovered from this column. The bootstrap
+intervals describe uncertainty in R conditional on the fitted model; they do not propagate uncertainty
+in λ or the plug-in gamma and are not simultaneous intervals over the five sizes.
+
+![F10: Frey multiplier and observed volatility ratios](figures/F10_frey.png)
+
+| Book / n₀ | Straddles | Frey M, short | Observed short / none [95% CI] | Frey M, long | Observed long / none [95% CI] |
+|---|---:|---:|---|---:|---|
+| 0.25 | 60 | 1.043 | 1.332 [0.841; 1.622] | 0.961 | 1.122 [0.714; 1.564] |
+| 0.5 | 120 | 1.089 | 0.991 [0.835; 1.258] | 0.923 | 0.893 [0.747; 1.220] |
+| 1 | 240 | 1.162 | 1.180 [0.924; 1.703] | 0.860 | 1.045 [0.850; 1.222] |
+| 2 | 480 | 1.446 | 0.752 [0.638; 0.988] | 0.761 | 0.901 [0.691; 1.163] |
+| 4 | 960 | 2.015 | 1.562 [1.163; 2.141] | 0.599 | 1.040 [0.811; 1.296] |
+
+**Conclusion.** At n₀ the short-gamma prediction of 1.162 is close to the observed ratio of 1.180,
+but the interval also includes one, so this point does not establish amplification. Across sizes the
+observed response is not monotone. The clearest discrepancy is at **2n₀**: Frey predicts amplification
+by 1.446, whereas the observed ratio is 0.752 [0.638; 0.988], in the opposite direction. At **4n₀**,
+short gamma raises the observed ratio to 1.562 [1.163; 2.141], and the larger prediction of 2.015
+lies inside the interval. For long gamma every observed interval includes one; at 4n₀ the predicted
+strong damping, M=0.599, lies below the interval [0.811; 1.296]. Thus the local multiplier is a useful
+mechanistic benchmark but does not reliably reproduce the magnitude or the ordering of volatility
+effects across book sizes. Agreement at individual sizes does not validate it across the experiment.
+
+F10 is exploratory (prereg section 6), outside the MH/A1/A2 Holm family. The intervals above are
+descriptive pointwise comparisons, not new corrected hypothesis tests or a formal goodness-of-fit test
+for the Frey model. A fixed price-impact coefficient, within-run averaging of gamma, and endogenous
+changes in the order book are possible limitations of the approximation; this comparison does not
+identify which of them causes the discrepancies. No denominator based on a selected run's mean gamma
+is nonpositive, but summary data alone cannot rule out brief per-step instabilities.
+
+Two differences from other report figures are intentional. F9 uses gamma pooled over the full J grid,
+so its short-gamma multipliers (about 1.17 at n₀ and 1.94 at 4n₀) differ from F10's matched-J_fix values
+(1.16 and 2.02). The main A1 test uses 60 runs per group at n₀ and gives a ratio of 1.192
+[0.935; 1.436], whereas F10 uses 30 at every size and gives 1.180 [0.924; 1.703]. These are different
+samples, not changes to λ or the registered hypothesis.
+
+Reproduce with `python -m frey.summary`. The figure is `report/figures/F10_frey.png`; the numerical
+table is `results/summary/frey.csv`, the selected rows are `frey_runs.csv`, and all failed full-sweep
+rows are `frey_failed_runs.csv`. `frey_manifest.json` records the input SHA-256, exact λ, sample rule,
+bootstrap seed, resample count and software versions. The existing journal-based `frey/compare.py`
+remains a separate per-step diagnostic and is not the generator of this F10.
 
 ## Limitations of interpretation
 
@@ -113,5 +173,7 @@ across different time scales is therefore a check of stylized facts.
 Moreover, the lag-1 ACF of raw model returns is about 0.355, against −0.135 in the data. A good kurtosis
 does not remove this mismatch. The real series is longer and contains regime changes; the model does not
 reproduce the S&P 500 exactly. Conclusions about dealers are conditional on the strengthened reaction of
-chartists, a2 = 30, adopted before the main runs on the basis of the power check. The stability of the
-large books 2n₀ and 4n₀ has to be checked separately, keeping all failed runs.
+chartists, a2 = 30, adopted before the main runs on the basis of the power check. In the full sweep,
+one long run at n₀ and two short runs at 4n₀ failed, all away from J_fix. They remain reported in
+[the full-run results](../docs/results.md). Successful J_fix runs do not establish stability over the
+whole grid, and the negative main tests do not establish an absence of small effects.

@@ -1,0 +1,23 @@
+{
+  "summary_sha256": "f12c50f109578df398f9fbe427322a186235e5965c1d07ef5ba630a329f7a9b2",
+  "model": "783cf8ded8",
+  "lambda_fvs": 0.0018012766666666812,
+  "J_fix": 1.0,
+  "n0": 240,
+  "n_reps": 30,
+  "n_boot": 10000,
+  "ci_level": 0.95,
+  "seed_rule": "SeedSequence([ANALYSIS_SEED, 40, size_index, CONFIG_INDEX[side]])",
+  "analysis_seed": 20261122,
+  "source_rows": 11340,
+  "selected_rows": 450,
+  "failed_rows": 3,
+  "numpy": "2.4.6",
+  "pandas": "3.1.1",
+  "estimand": "median(sigma_side) / median(sigma_none) at J_fix",
+  "prediction": "1 / (1 + LAMBDA * median(dealer_gamma)) on the same selected J_fix rows",
+  "gamma_definition": "Signed total book gamma, averaged within each run by run_summary",
+  "uncertainty": "Independent percentile bootstrap over runs; pointwise 95% CI for observed ratio only",
+  "selection": "First 30 valid runs in replication order per size/config; base size also 30, not 60",
+  "limitation": "Conditional plug-in diagnostic; not mean over steps of M; lambda/gamma uncertainty not included"
+}

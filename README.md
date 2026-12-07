@@ -78,6 +78,7 @@ python experiments/power_check.py                       # power of the main hypo
 python experiments/kappa_check.py                       # mechanism and stability with dealers: docs/kappa_check.md
 python analysis/run_analysis.py                         # all tests: docs/results.md and results/summary/*.csv
 python analysis/make_figures.py                         # figures F4–F9 from results/summary/
+python -m frey.summary                                 # F10, median volatility ratios and bootstrap CIs
 ```
 
 Each run is written to a CSV file as soon as it finishes (`results/summary/sweep.csv`, `results/summary/hysteresis.csv`), and a repeated launch skips completed runs. Failed runs are recorded with the step at which they stopped, and missing replications are added by the replacement rules of the pre-registration (section 7).
@@ -107,8 +108,14 @@ print(report.to_markdown())                 # H0/H1, statistic, p, effect sizes 
 | `experiments/` | parameters and seeds, sweeps over J, hysteresis, pipeline pilot | C |
 | `analysis/` | χ(J) and J_c, tests (Jonckheere–Terpstra, Mann–Whitney, Holm, bootstrap), figures | C |
 | `results/summary/` | summary CSV files of the full runs (tracked in git) | C |
-| `report/` | report sections by member and figures F4–F9 with captions | all |
+| `report/` | report sections and hypotheses, figures F4–F10 with captions | all |
 | `tests/` | tests | all, each for their own modules |
 | `docs/` | pre-registration, parameter table, calibration, results, debug figures, pilot | all |
 
 Calibration results, figures F1/F2, λ and the commands to reproduce them: [`docs/calibration.md`](docs/calibration.md). Results of all tests: [`docs/results.md`](docs/results.md). Report sections: [`report/sections_B.md`](report/sections_B.md), [`report/sections_C.md`](report/sections_C.md).
+
+Joint report material: [Hypotheses: MH, A1, A2](report/hypotheses.md).
+[F10](report/figures/F10_frey.png) compares the frozen Frey prediction with ratios of median one-step
+volatility at J_fix=1.0, using 30 valid runs per configuration and size. Its table, selected-run audit
+and reproducibility manifest are in `results/summary/frey*`; the interpretation is in
+[part B](report/sections_B.md#f10-comparison-with-the-full-experiment).

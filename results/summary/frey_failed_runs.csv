@@ -1,0 +1,4 @@
+config,size_index,j_index,rep,J,book,steps,burn_in,seed,overrides,model,failed_at,error,runtime_s,mean_abs_m,var_abs_m,chi,mean_m,sigma,sigma_10,acf1,kurtosis,mean_abs_return,spread,kappa,fvs_10,fvs_20,fvs_50,dealer_share,dealer_flow_abs,dealer_gamma,corr_flow_past_move,dealer_share_net_proxy,gross_volume,failed
+long,2,18,49,1.8,240.0,1500,500,3021849,,783cf8ded8,1470.0,"Exception: Price cannot be determined, since no orders either bid or ask",3.377,,,,,,,,,,,,,,,,,,,,,True
+short,4,16,0,1.6,960.0,1500,500,1041600,,783cf8ded8,1369.0,"Exception: Price cannot be determined, since no orders either bid or ask",2.968,,,,,,,,,,,,,,,,,,,,,True
+short,4,7,1,0.7,960.0,1500,500,1040701,,783cf8ded8,1247.0,"Exception: Price cannot be determined, since no orders either bid or ask",2.551,,,,,,,,,,,,,,,,,,,,,True
