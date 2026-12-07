@@ -1,9 +1,53 @@
 # Sections by member A for the joint report
 
-Prepared on 6 December 2026. The model is described as frozen under the tag `config-v1`; every value
-comes from the code (`AgentBasedModel/`, `options/`, `experiments/config.py`), and the full list of
-parameters with their sources is in Appendix A1. Figure F3 is drawn by `scripts/make_f3.py` from
-`results/summary/sweep.csv`.
+Prepared on 6–7 December 2026: the Introduction, the Model section and the Conclusions. The model is
+described as frozen under the tag `config-v1`; every value comes from the code (`AgentBasedModel/`,
+`options/`, `experiments/config.py`), and the full list of parameters with their sources is in
+Appendix A1. Figure F3 is drawn by `scripts/make_f3.py` from `results/summary/sweep.csv`. Numbers from the
+results are those of `docs/results.md` with the team's value λ = 0.0018.
+
+## Introduction
+
+Option dealers who delta-hedge their book have to trade the underlying asset whenever its price moves.
+When they are short gamma, for example after selling options to clients, the hedge buys after a rise and
+sells after a fall; when they are long gamma, it trades against the move. Theory shows that this feedback
+multiplies price moves by M = 1/(1 + λΓ), above one for short gamma and below one for long gamma (Frey
+and Stremme, 1997; Frey, 1998), and that nonlinear hedging demand can turn small shocks into crashes
+(Gennotte and Leland, 1990). Empirically, the hedge rebalancing of option market makers is related to the
+volatility of the underlying (Ni et al., 2021), and gamma hedging to intraday momentum (Baltussen et al.,
+2021).
+
+A second line of research explains fat tails and volatility clustering by herding. In agent-based models,
+imitation among traders produces bursts of volatility (Lux and Marchesi, 1999), heavy tails appear when
+the connectivity between traders approaches a critical value (Cont and Bouchaud, 2000), and the market
+behaves like a system of interacting particles with a transition between a disordered and a herding state
+(Samanidou et al., 2007). Both effects work through the same variable, the price trend that traders react
+to, yet the two literatures study them separately.
+
+We ask whether the sign of the dealers' gamma changes the critical strength of interaction J_c at which a
+market with a limit order book switches to herding. Short-gamma hedging adds a trend-following flow; if
+chartists react to the price trend, this flow acts as an extra coupling between them, and herding should
+start at a weaker interaction. Long gamma should have the opposite effect.
+
+To answer the question we build an agent-based market of 112 agents trading through a limit order book:
+noise traders, fundamentalists, market makers, chartists whose sentiment spreads through a local coupling
+J on a ring, and 12 option dealers who delta-hedge a ladder of at-the-money straddles. Three
+configurations differ only in the sign of the dealers' book: short, none and long. The market is
+calibrated to the shape of daily S&P 500 returns, and the size of the book is fixed in advance by the Frey
+rule. For every configuration we sweep J over 21 values in 60 independent replications and locate J_c at
+the peak of the susceptibility of the chartists' magnetisation. Three hypotheses were pre-registered
+before the dealer was implemented: J_c(short) < J_c(none) < J_c(long) (main hypothesis MH); volatility
+ordered as σ(long) < σ(none) < σ(short) at a fixed coupling (A1); and a larger hysteresis loop under short
+gamma (A2).
+
+None of the three hypotheses is supported. The mechanism is nevertheless visible: the hedge trades in the
+intended direction, short gamma strengthens the price channel of the chartists by a factor of 1.10,
+consistent with the Frey multiplier of 1.17, raises volatility by 19% and lowers the median J_c by 0.08.
+All of these effects point the predicted way, but they lie within the spread between replications, and
+long gamma has no measurable effect. With dealers at about 11% of the traded volume, hedging amplifies
+price moves but is too weak to shift the herding transition detectably. The contribution of the project
+is to connect the two lines of research in one model and to test the connection by a pre-registered,
+reproducible protocol that explains the size of the null result quantitatively.
 
 ## Model
 
@@ -95,7 +139,10 @@ step. For a straddle with strike K and remaining maturity T,
   d₁ = [ln(p/K) + (r − q + σ²/2)T]/(σ√T).
 
 The volatility σ is the standard deviation of the last 50 log returns, with a floor of 0.003 per step:
-without a floor the gamma of an at-the-money option grows without bound while the price stands still.
+without a floor the gamma of an at-the-money option grows without bound while the price stands still. In
+the calibrated market the volatility of a run is below the floor in 97% of the runs of the main
+experiment, so the dealers price with σ = 0.003 in most steps, and the gamma of their book is driven by the
+moneyness and maturity of the straddles rather than by volatility.
 
 **Hedging.** In every step a dealer computes the delta Δ_book and gamma Γ_book of its book and sends a
 market order of round(−Δ_book − position) lots, which brings its stock position to minus the book delta.
@@ -141,9 +188,11 @@ herd is almost fully ordered. Dealers account for about 11% of the executed aggr
 and for 9–10% above it (panel c). Panel b shows why the effect on herding is small: the price channel κ falls from about 0.5 at
 J = 0 to about zero at J = 2 in all three configurations, and the three curves almost coincide. Over the
 whole grid short gamma raises κ by a factor of 1.10 and long gamma does not lower it; the confidence
-intervals are given in the results section. The realised multiplier is smaller than the 1.25 assumed in
-the design because the straddles drift away from the money after they are issued: the median gamma of the
-book is 80.8 in absolute value, against 240 × 0.459 = 110 for a book of at-the-money straddles.
+intervals are given in the results section. With the team's value of the price impact, λ = 0.0018 per lot
+(the prereg rule, section of member B), the Frey multiplier of the actual book is 1.17 for short gamma and
+0.87 for long gamma. It is smaller than the 1.25 assumed in the design because the straddles drift away
+from the money after they are issued: the median gamma of the book is 80.8 in absolute value, against
+240 × 0.459 = 110 for a book of at-the-money straddles.
 
 ![F3](figures/F3_mechanism.png)
 
@@ -155,7 +204,7 @@ each J, bands the interquartile range (in panel b for 'none' only); the dotted l
 
 ### Base model and changes
 
-The exchange and the noise, fundamentalist and chartist agents come from the agent-based market of A's
+The exchange and the four types of traders without options come from the agent-based market of A's
 coursework. Before the pre-registration we made the following changes: the price term of the chartist
 field was corrected from a2·v1·Δp/p to (a2/v1)·Δp/p, which at v1 = 0.1 is 100 times larger; market makers
 now shift both quotes in the same direction against their position and always quote at least min_quote
@@ -166,12 +215,74 @@ registration we added a journal of the aggressive order flow per agent type, on 
 and the estimate of λ are based, the Black–Scholes module (`options/`) and the 12 option dealers, which
 brought the population to 112 as fixed in the pre-registration.
 
+## Conclusions
+
+**Answer to the research question.** In our model the sign of the dealers' gamma does not shift the
+critical coupling of the herding transition by a detectable amount. None of the three pre-registered
+hypotheses is supported: the order of J_c (MH: Jonckheere–Terpstra p = 0.639), the order of volatility
+at J_fix (A1: p = 0.166, Holm-adjusted 0.498) and the larger hysteresis loop under short gamma (A2:
+Mann–Whitney p = 0.549) are all not rejected at α = 0.05, with or without the Holm correction.
+
+**The mechanism works, but weakly.** Every link of the chain we designed is present in the data. The hedge
+trades with the trend under short gamma and against it under long gamma (F3), and dealers account for about
+11% of the executed aggressive volume. Short gamma strengthens the price channel of the chartist field by a
+factor of 1.10 [1.01; 1.26], consistent with the Frey multiplier of 1.17 of the actual book; it raises
+median volatility by 19% (ratio 1.19 [0.94; 1.44]; over 10-step returns 1.36 [0.86; 2.11]) and lowers the
+median J_c by 0.08 [−0.01; 0.18]. All these effects point in the predicted direction, but only the first
+excludes no effect. Long gamma does not mirror short gamma: the price channel is not weakened (1.03
+[0.91; 1.17] against a predicted 0.87), and volatility and J_c do not differ from the market without
+dealers. We do not have a tested explanation of this asymmetry and report it as a finding.
+
+**Why the effect is not detected.** The dealers change the price channel by about 10%, while J_c varies
+across replications with a standard deviation of 0.21–0.28. With 60 replications the smallest shift of
+median J_c that the main test detects with 80% power is 0.124, above the observed 0.080; reaching 0.080
+would take about 60·(0.124/0.080)² ≈ 145 replications per configuration. The effect is also smaller than
+designed: the book size was fixed by the Frey rule for at-the-money straddles, but the ladder drifts away
+from the money, so the multiplier is 1.17 instead of 1.25. Larger books do not change the picture: across
+five sizes there is no consistent growth of the shift, and even at 4·n₀ (M = 1.94) the shift of −0.10 has
+p = 0.072 in an exploratory, uncorrected test. The correct wording is therefore "not detected": a small
+effect of short gamma is not excluded.
+
+**What this means for real markets.** In our market, hedging by dealers with about 11% of the turnover
+amplifies short-term price moves, in line with the empirical link between hedging demand and intraday
+momentum (Baltussen et al., 2021), but it does not by itself push the market into herding at a weaker
+interaction between traders. For that, hedging would have to be a much larger part of the order flow, or
+traders much more sensitive to the price trend than in our calibration.
+
+**Limitations.** (1) *Scale of the model* (member B): the volatility per step is about 0.0014 against
+0.0113 per day in the data, 52% of the steps have a zero return, the lag-1 autocorrelation of returns is
++0.36 against −0.14, and the kurtosis is unstable across runs; the calibration matches the shape of
+returns, not their level. (2) *Strength of the price channel* (members B and C): the conclusions hold for
+a2 = 30, the strengthened reaction of chartists to the price trend adopted in Amendment 1; with a2 = 1 the
+dealers' channel is practically absent. (3) *Power and measures* (member C): the main test has less power
+than designed, the hysteresis area with an absolute value is biased upwards by noise, and the sensitivity
+analysis is exploratory. (4) *Dealers* (member A): they price options by Black–Scholes with a historical
+volatility that sits at its floor of 0.003 in most steps, the option counterparties are outside the model,
+the hedge is rebalanced in every step without a no-trade band, and the populations of the trader types are
+fixed; with a single asset, there is no cross-market hedging.
+
+**Further work.** The analysis above suggests four extensions: about 145 replications per configuration
+to test a shift of the size we observed; a model of the microstructure noise in the volatility estimate
+instead of coarser sampling; a calibration of the chartists' reaction to the trend on intraday data; and a
+study of the asymmetry between short and long gamma, for example with hedging bands or with dealers who
+hedge only part of their delta.
+
 ## References for this section
 
+- Baltussen, G., Da, Z., Lammers, S., & Martens, M. (2021). Hedging demand and market intraday momentum.
+  *Journal of Financial Economics*, 142(1), 377–403. doi:10.1016/j.jfineco.2021.04.029
+- Cont, R., & Bouchaud, J.-P. (2000). Herd behavior and aggregate fluctuations in financial markets.
+  *Macroeconomic Dynamics*, 4(2), 170–196. doi:10.1017/S1365100500015029
+- Frey, R. (1998). Perfect option hedging for a large trader. *Finance and Stochastics*, 2(2), 115–141.
+  doi:10.1007/s007800050035
 - Frey, R., & Stremme, A. (1997). Market volatility and feedback effects from dynamic hedging.
   *Mathematical Finance*, 7(4), 351–374. doi:10.1111/1467-9965.00036
+- Gennotte, G., & Leland, H. (1990). Market liquidity, hedging, and crashes. *American Economic Review*,
+  80(5), 999–1021.
 - Lux, T., & Marchesi, M. (1999). Scaling and criticality in a stochastic multi-agent model of a financial
   market. *Nature*, 397(6719), 498–500. doi:10.1038/17290
+- Ni, S. X., Pearson, N. D., Poteshman, A. M., & White, J. (2021). Does option trading have a pervasive
+  impact on underlying stock prices? *Review of Financial Studies*, 34(4). doi:10.1093/rfs/hhaa082
 - Samanidou, E., Zschischang, E., Stauffer, D., & Lux, T. (2007). Agent-based models of financial
   markets. *Reports on Progress in Physics*, 70(3), 409–450. doi:10.1088/0034-4885/70/3/R03
 
