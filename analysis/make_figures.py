@@ -185,7 +185,8 @@ CAPTIONS = {
     'F9_sensitivity.png': ('Sensitivity analysis: ΔJ_c = med J_c(short) − med J_c(none) with a 95% bootstrap '
                            'CI for five sizes of the dealers\' book ({sreps} replications per configuration and '
                            'size); below the axis, the book size in straddles and the Frey multiplier '
-                           'M = 1/(1 + λΓ_book) for short. Negative values are in the direction of the main '
+                           'M = 1/(1 + λΓ_book) for short with λ = {lam:.4f} (prereg rule). Negative values are in '
+                           'the direction of the main '
                            'hypothesis (MH).', 'plot_sensitivity',
                            'results/summary/sweep.csv'),
 }
@@ -231,9 +232,9 @@ def make_all(summary_dir, out_dir, j_fix=None, size_index=C.BASE_SIZE, n_reps=C.
             _save(fig, os.path.join(out_dir, 'F7_sigma.png'))
             written.append('F7_sigma.png')
         if df['size_index'].nunique() == len(C.SIZE_FACTORS):
-            from analysis.run_analysis import sensitivity, frey_lambda
+            from analysis.run_analysis import sensitivity
             fig, ax = plt.subplots(figsize=(6.4, 4.2))
-            plot_sensitivity(ax, sensitivity(df, frey_lambda(df)))
+            plot_sensitivity(ax, sensitivity(df, C.LAMBDA))
             _save(fig, os.path.join(out_dir, 'F9_sensitivity.png'))
             written.append('F9_sensitivity.png')
     hyst_path = os.path.join(summary_dir, 'hysteresis.csv')
@@ -257,7 +258,7 @@ def write_captions(out_dir, written, j_fix, n_reps):
              '| Figure | Caption | Function in analysis/make_figures.py | Data |', '|---|---|---|---|']
     for name in sorted(written):
         caption, func, data = CAPTIONS[name]
-        caption = caption.format(n0=C.N0, reps=n_reps, jfix=j_fix if j_fix is not None else float('nan'),
+        caption = caption.format(n0=C.N0, lam=C.LAMBDA, reps=n_reps, jfix=j_fix if j_fix is not None else float('nan'),
                                  h=C.SIGMA_HORIZON, sreps=C.N_REPS_SENSITIVITY)
         caption = caption.replace('|', '\\|')   # |m| would split the markdown table cell
         lines.append(f'| `{name}` | {caption} | `{func}` | `{data}` |')

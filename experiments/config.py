@@ -31,8 +31,12 @@ CONFIG_INDEX = {'short': 1, 'none': 2, 'long': 3}
 SIZE_FACTORS = (0.25, 0.5, 1.0, 2.0, 4.0)   # book sizes for the sensitivity analysis, in units of n0
 BASE_SIZE = SIZE_FACTORS.index(1.0)         # size index of the main experiment (n = n0)
 
-N0 = 240               # straddles in the whole book; Frey rule (prereg, section 3), a multiple of 12;
-                       # lambda ~ 0.0018 on the calibrated model (prereg journal, 02.12.2026)
+N0 = 240               # straddles in the whole book; Frey rule (prereg, section 3), a multiple of 12
+# lambda, the price shift per lot, by the rule of the prereg (section 3): mean of (FVS(Q) - spread) / Q over
+# Q = 10, 20, 50 and 10 runs without dealers at J_ref (B calibration: docs/calibration.md,
+# docs/calibration_lambda.csv; prereg journal, 02.12.2026). n0 was computed with it, and every Frey multiplier
+# M = 1 / (1 + LAMBDA * Gamma_book) in the analysis uses it (team decision, 07.12.2026).
+LAMBDA = 0.0018012766666666812
 N0_PROVISIONAL = 288   # debug value from scripts/mechanism_check.py; never used in full runs
 
 # ---------------------------------------------------------------- protocol (prereg, section 4)

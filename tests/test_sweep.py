@@ -275,3 +275,18 @@ def test_frozen_configuration_of_config_v1():
     assert C.N0 % 12 == 0                                   # shared equally by 12 dealers
     assert C.j_index(C.J_FIX) == 10 and C.j_index(C.J_REF) == 0
     C.require_frozen()
+
+
+def test_lambda_is_the_prereg_value_of_the_calibration():
+    """C.LAMBDA is the mean of (FVS(Q) - spread)/Q over Q = 10, 20, 50 in B's calibration runs (prereg, section 3)."""
+    import os
+    import pandas as pd
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs', 'calibration_lambda.csv')
+    table = pd.read_csv(path)
+    assert sorted(table['Q'].unique()) == [10, 20, 50]
+    assert C.LAMBDA == pytest.approx(table['lambda_fvs'].mean(), rel=1e-9)
+    # n0 = 240 by the Frey rule: lambda * n0 * gamma of an at-the-money straddle is close to 0.2
+    # (S = K = 100, mean remaining maturity 32.5 steps, r = q = 0.0005, sigma at its floor 0.003; docs/calibration.md)
+    from options import straddle_gamma
+    gamma_atm = straddle_gamma(100.0, 100.0, 32.5, 5e-4, 5e-4, 0.003)
+    assert 0.18 < C.LAMBDA * C.N0 * gamma_atm < 0.22

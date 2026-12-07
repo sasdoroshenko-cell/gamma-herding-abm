@@ -47,13 +47,34 @@ def describe(samples: dict, name: str) -> list:
     return lines
 
 
-def frey_lambda(df: pd.DataFrame) -> float:
-    """lambda for the Frey multiplier: median (FVS(50) - spread) / 50 in the runs without dealers at n0."""
+def q50_lambda(df: pd.DataFrame) -> float:
+    """
+    Check of lambda on the full data with Q = 50 only: median (FVS(50) - spread) / 50 in the runs without
+    dealers at n0. Lower than the prereg value C.LAMBDA, which averages over Q = 10, 20, 50: the book is
+    deeper away from the best quotes, so the price shift per lot falls with Q (see lambda_table).
+    """
     none = df[(df['size_index'] == C.BASE_SIZE) & (df['config'] == 'none') & ~df['failed']]
     return float(((none['fvs_50'] - none['spread']) / 50).median())
 
 
-def sensitivity(df: pd.DataFrame, lam: float) -> pd.DataFrame:
+def lambda_table(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    (FVS(Q) - spread) / Q in the full-data runs without dealers at n0, by Q, at J = J_ref and over the whole
+    grid: the prereg rule (mean over Q = 10, 20, 50) on the full data, and the Q = 50 median used as a check.
+    """
+    none = df[(df['size_index'] == C.BASE_SIZE) & (df['config'] == 'none') & ~df['failed']]
+    rows = []
+    for where, sel in ((f'J = J_ref = {C.J_REF:g}', none[np.abs(none['J'] - C.J_REF) < 1e-9]), ('whole J grid', none)):
+        lam = {q: (sel[f'fvs_{q}'] - sel['spread']) / q for q in C.FVS_VOLUMES}
+        row = {'where': where, 'runs': len(sel)}
+        row.update({f'mean λ, Q = {q}': v.mean() for q, v in lam.items()})
+        row['mean over Q (prereg rule)'] = float(np.mean([v.mean() for v in lam.values()]))
+        row['median λ, Q = 50'] = float(lam[50].median())
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def sensitivity(df: pd.DataFrame, lam: float = C.LAMBDA) -> pd.DataFrame:
     rows = []
     for s, factor in enumerate(C.SIZE_FACTORS):
         jc = sus.jc_table(df, n_reps=C.N_REPS_SENSITIVITY, size_index=s)
@@ -104,7 +125,7 @@ def min_detectable_shift(x, y, power: float = 0.8) -> tuple:
     return se, (norm.ppf(1 - C.ALPHA) + norm.ppf(power)) * se
 
 
-def kappa_ratios(df: pd.DataFrame, lam: float) -> pd.DataFrame:
+def kappa_ratios(df: pd.DataFrame, lam: float = C.LAMBDA, lam_check: float = None) -> pd.DataFrame:
     """
     kappa(short) / kappa(none) and kappa(long) / kappa(none) at n0 (ratios of medians over runs) with
     95% bootstrap CIs, at J_fix and over the whole grid, next to the Frey multiplier M predicted from
@@ -123,6 +144,8 @@ def kappa_ratios(df: pd.DataFrame, lam: float) -> pd.DataFrame:
             rows.append({'where': where, 'configuration': side, 'runs': len(k),
                          'κ / κ(none)': np.median(k) / np.median(k0), '95% CI': f'[{lo:.2f}; {hi:.2f}]',
                          'Frey M': 1 / (1 + lam * gamma)})
+            if lam_check is not None:
+                rows[-1]['Frey M, λ from Q = 50 (check)'] = 1 / (1 + lam_check * gamma)
     return pd.DataFrame(rows)
 
 
@@ -151,11 +174,13 @@ def main():
     table = st.results_table(reports)
     table.to_csv(os.path.join(SUMMARY, 'tests.csv'), index=False)
 
-    lam = frey_lambda(df)
+    lam, lam_q50 = C.LAMBDA, q50_lambda(df)
+    lambdas = lambda_table(df)
+    lambdas.to_csv(os.path.join(SUMMARY, 'lambda.csv'), index=False)
     sens = sensitivity(df, lam)
     sens.to_csv(os.path.join(SUMMARY, 'sensitivity.csv'), index=False)
     mech = mechanism(df)
-    ratios = kappa_ratios(df, lam)
+    ratios = kappa_ratios(df, lam, lam_q50)
     ratios.to_csv(os.path.join(SUMMARY, 'kappa_ratios.csv'), index=False)
 
     failures = sus.failure_report(df, None)
@@ -200,15 +225,24 @@ def main():
               '### Sensitivity analysis over the book size', '',
               f'{C.N_REPS_SENSITIVITY} replications per configuration and size (at n₀, the first '
               f'{C.N_REPS_SENSITIVITY} valid replications of the main experiment). ΔJ_c with a bootstrap CI, '
-              f'Jonckheere–Terpstra test. Frey M = 1/(1 + λ·Γ_book), λ = {lam:.5f} is the median of '
-              '(FVS(50) − spread)/50 in the none runs at n₀, Γ_book the median book gamma in the runs of that size.', '',
+              f'Jonckheere–Terpstra test. Frey M = 1/(1 + λ·Γ_book) with λ = {lam:.4f} (prereg rule, see '
+              '"λ for the Frey multiplier" below), Γ_book the median book gamma in the runs of that size.', '',
               md_table(sens.drop(columns=['CI low', 'CI high'])), '',
               '### The mechanism in the full data (check A-10, main experiment)', '',
               'κ is the strength of the price channel in the chartist field; corr is the correlation of the dealers\' '
               'flow with the price change on the previous step (> 0 for short, < 0 for long).', '', md_table(mech), '',
               'Ratio of the price channel to none with a 95% bootstrap CI (ratio of medians over runs) and the Frey '
-              f'multiplier M = 1/(1 + λΓ_book) at λ = {lam:.5f} and the median book gamma at n₀ '
-              '(`results/summary/kappa_ratios.csv`):', '', md_table(ratios), '']
+              f'multiplier M = 1/(1 + λΓ_book) at λ = {lam:.4f} (prereg rule) and the median book gamma at n₀; the '
+              f'last column uses the Q = 50 check λ = {lam_q50:.4f} (`results/summary/kappa_ratios.csv`):', '',
+              md_table(ratios), '',
+              '### λ for the Frey multiplier', '',
+              f'Every Frey multiplier above uses λ = {lam:.4f}, the value of the prereg rule (section 3): the mean of '
+              '(FVS(Q) − spread)/Q over Q = 10, 20, 50 in 10 calibration runs without dealers at J_ref '
+              '(docs/calibration.md); n₀ was computed with it. The same rule applied to the full-data runs without '
+              'dealers at n₀ gives a close value, while the median with Q = 50 alone is lower, because the book is '
+              'deeper away from the best quotes and the price shift per lot falls with Q '
+              f'(`results/summary/lambda.csv`); with λ = {lam_q50:.4f} the multipliers would be closer to one.', '',
+              md_table(lambdas), '']
     with open(os.path.join(ROOT, 'docs', 'results.md'), 'w') as f:
         f.write('\n'.join(lines))
     print('\n\n'.join(r.to_markdown() for r in reports))
