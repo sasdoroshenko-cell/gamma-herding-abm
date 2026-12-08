@@ -102,8 +102,8 @@ print(report.to_markdown())                 # H0/H1, statistic, p, effect sizes 
 | `AgentBasedModel/agents/dealer.py` | option dealer: straddle ladder and delta hedging | A |
 | `AgentBasedModel/builder.py` | market assembly: 112 agents (12 of them dealers), the chartist ring, parameters | A |
 | `options/` | Black–Scholes (price, delta and gamma of calls, puts and straddles) and historical volatility for the dealer | A |
-| `scripts/` | smoke run, debug sweep, mechanism check | A |
-| `calibration/` | calibration of the return shape to the S&P 500 (ACF of absolute returns, kurtosis) | B |
+| `scripts/` | smoke run, debug sweep, mechanism check, figure F3 (`make_f3.py`) | A |
+| `calibration/` | calibration of the return shape to the S&P 500 (ACF of absolute returns, excess kurtosis) | B |
 | `frey/` | local Frey feedback model: λ, book gamma and the multiplier M = 1/(1 + λΓ) | B |
 | `experiments/` | parameters and seeds, sweeps over J, hysteresis, pipeline pilot | C |
 | `analysis/` | χ(J) and J_c, tests (Jonckheere–Terpstra, Mann–Whitney, Holm, bootstrap), figures | C |

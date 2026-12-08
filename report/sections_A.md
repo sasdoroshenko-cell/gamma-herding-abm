@@ -231,7 +231,11 @@ median volatility by 19% (ratio 1.19 [0.94; 1.44]; over 10-step returns 1.36 [0.
 median J_c by 0.08 [−0.01; 0.18]. All these effects point in the predicted direction, but only the first
 excludes no effect. Long gamma does not mirror short gamma: the price channel is not weakened (1.03
 [0.91; 1.17] against a predicted 0.87), and volatility and J_c do not differ from the market without
-dealers. We do not have a tested explanation of this asymmetry and report it as a finding.
+dealers. We do not have a tested explanation of this asymmetry and report it as a finding. The local Frey
+multiplier is a useful benchmark at the base book but not across book sizes (F10, section of member B): at
+n₀ it predicts the volatility ratio at J_fix well (1.16 against an observed 1.18), whereas at 2·n₀ short
+gamma lowers volatility (0.75 [0.64; 0.99]) instead of raising it by the predicted factor of 1.45, and at
+4·n₀ the predicted damping by long gamma (0.60) lies below the observed interval [0.81; 1.30].
 
 **Why the effect is not detected.** The dealers change the price channel by about 10%, while J_c varies
 across replications with a standard deviation of 0.21–0.28. With 60 replications the smallest shift of
@@ -243,15 +247,15 @@ five sizes there is no consistent growth of the shift, and even at 4·n₀ (M = 
 p = 0.072 in an exploratory, uncorrected test. The correct wording is therefore "not detected": a small
 effect of short gamma is not excluded.
 
-**What this means for real markets.** In our market, hedging by dealers with about 11% of the turnover
-amplifies short-term price moves, in line with the empirical link between hedging demand and intraday
-momentum (Baltussen et al., 2021), but it does not by itself push the market into herding at a weaker
-interaction between traders. For that, hedging would have to be a much larger part of the order flow, or
+**What this means for real markets.** In our market, short-gamma hedging by dealers with about 11% of the
+turnover strengthens the reaction of prices to herding and tends to raise volatility, in line with the
+empirical link between hedging demand and intraday momentum (Baltussen et al., 2021), but it does not by
+itself push the market into herding at a weaker interaction between traders. For that, hedging would have to be a much larger part of the order flow, or
 traders much more sensitive to the price trend than in our calibration.
 
 **Limitations.** (1) *Scale of the model* (member B): the volatility per step is about 0.0014 against
 0.0113 per day in the data, 52% of the steps have a zero return, the lag-1 autocorrelation of returns is
-+0.36 against −0.14, and the kurtosis is unstable across runs; the calibration matches the shape of
++0.36 against −0.14, and the excess kurtosis is unstable across runs; the calibration matches the shape of
 returns, not their level. (2) *Strength of the price channel* (members B and C): the conclusions hold for
 a2 = 30, the strengthened reaction of chartists to the price trend adopted in Amendment 1; with a2 = 1 the
 dealers' channel is practically absent. (3) *Power and measures* (member C): the main test has less power
@@ -369,7 +373,7 @@ configurations; in the none configuration their book is empty and they do not tr
 | Quotes | both sides every step, one tick outside the best prices; both quotes shifted against the accumulated position by at most one spread width | correction of the base model (prereg, section 2) | `MarketMaker.call` |
 | Quote size | max(min_quote, softlimit − 1 ∓ position) | base model + quoting obligation | `MarketMaker.call` |
 | `mm_softlimit` | 100 | data (5×5 grid; the value coincided with the original one) | `BASE` |
-| `mm_min_quote`, quoting obligation | 1 (was 5) | data (calibration to kurtosis and ACF(\|r\|)) | `BASE` |
+| `mm_min_quote`, quoting obligation | 1 (was 5) | data (calibration to excess kurtosis and ACF(\|r\|)) | `BASE` |
 
 ### A1.7 Option dealers
 
@@ -412,6 +416,6 @@ configurations; in the none configuration their book is empty and they do not tr
 | Parameter | Value | Source |
 |---|---|---|
 | Instrument, source, period | S&P 500 (^GSPC), Yahoo Finance, daily closing prices 2015–2024, 2515 returns | data |
-| Target moments | mean ACF(\|r\|) at lags 1–20 = 0.285; kurtosis = 15.7 | data |
+| Target moments | mean ACF(\|r\|) at lags 1–20 = 0.285; excess kurtosis = 15.7 | data |
 | Not in the criterion, reported for comparison | σ = 0.0113 per day; lag-1 autocorrelation of returns = −0.135 | data |
 | Model step | a short intraday interval: the level of the model's σ (≈ 0.0014 per step) is below the daily one, so the calibration targets the shape of the distribution | prereg (team decision) |

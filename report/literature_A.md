@@ -56,8 +56,8 @@ reviewed, theirs is the closest in design to ours: the same three kinds of behav
 continuous double auction with a limit order book. We need the order book because the Frey multiplier M = 1/(1 + λΓ) depends on the price
 impact λ, which in a book follows from its depth instead of being a free parameter; we measure
 λ = 0.0018 price units per lot. Their result on gaps also matches our calibration: when the minimum
-quote of the market makers was lowered from 5 lots to 1, the book became thinner and the mean kurtosis of
-returns rose from 0.43 to 11.5 (S&P 500: 15.7). Unlike their agents, our noise traders and chartists draw
+quote of the market makers was lowered from 5 lots to 1, the book became thinner and the mean excess kurtosis
+of returns rose from 0.43 to 11.5 (S&P 500: 15.7). Unlike their agents, our noise traders and chartists draw
 order sizes mechanically, uniformly from 1 to 5 lots. Together with the tick of 0.1, this keeps the price
 still in 52% of the steps and the volatility per step at 0.0014, a limitation of our calibration.
 
