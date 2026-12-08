@@ -39,31 +39,31 @@ def main():
     gamma = [g for g in dealer_gamma(market) if g is not None]
     flow = dealer_flow(market)
 
-    print(f"J = {args.J}, a1 = {args.a1}, дилеры: {args.dealer}, книга: {args.book:g}, seed = {args.seed}, "
-          f"агентов: {market.config.n_agents}, шагов выполнено: {len(p)}")
-    print(f"цена: начало {p[0]:.1f}, конец {p[-1]:.1f}, мин {min(p):.1f}, макс {max(p):.1f}")
+    print(f"J = {args.J}, a1 = {args.a1}, dealers: {args.dealer}, book: {args.book:g}, seed = {args.seed}, "
+          f"agents: {market.config.n_agents}, steps done: {len(p)}")
+    print(f"price: start {p[0]:.1f}, end {p[-1]:.1f}, min {min(p):.1f}, max {max(p):.1f}")
     if len(m) > t0:
-        print(f"среднее |m| после burn-in: {sum(m[t0:]) / len(m[t0:]):.2f}")
+        print(f"mean |m| after burn-in: {sum(m[t0:]) / len(m[t0:]):.2f}")
     if r:
-        print(f"средний |доходность| за шаг: {sum(r) / len(r):.4f}")
+        print(f"mean |return| per step: {sum(r) / len(r):.4f}")
     if gamma:
-        print(f"гамма книги дилеров: средняя {sum(gamma) / len(gamma):+.1f}; "
-              f"средний |поток дилеров| {sum(abs(f) for f in flow) / len(flow):.1f} лота за шаг")
-    print("статус:", f"упал на шаге {crashed_at}" if crashed_at else "ок")
+        print(f"dealers' book gamma: mean {sum(gamma) / len(gamma):+.1f}; "
+              f"mean |dealer flow| {sum(abs(f) for f in flow) / len(flow):.1f} lots per step")
+    print("status:", f"failed at step {crashed_at}" if crashed_at else "ok")
 
     if not args.no_plot:
         import matplotlib.pyplot as plt
         n_panels = 3 if args.dealer != "none" else 2
         fig, ax = plt.subplots(n_panels, 1, figsize=(8, 2.6 * n_panels), sharex=True)
         ax[0].plot(p, color="black")
-        ax[0].set_ylabel("цена")
+        ax[0].set_ylabel("price")
         ax[1].plot(m, color="tab:blue")
-        ax[1].set_ylabel("|m| (чартисты)")
+        ax[1].set_ylabel("|m| (chartists)")
         if n_panels == 3:
             ax[2].plot(flow, color="tab:red", lw=0.7)
-            ax[2].set_ylabel("поток дилеров")
-        ax[-1].set_xlabel("шаг")
-        ax[0].set_title(f"Пробный прогон: J = {args.J}, a1 = {args.a1}, дилеры: {args.dealer}, seed = {args.seed}")
+            ax[2].set_ylabel("dealer flow")
+        ax[-1].set_xlabel("step")
+        ax[0].set_title(f"Smoke run: J = {args.J}, a1 = {args.a1}, dealers: {args.dealer}, seed = {args.seed}")
         plt.tight_layout()
         plt.show()
 

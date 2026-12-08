@@ -71,17 +71,17 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f"J = {args.J}, a1 = {args.a1}, книга {args.book:g} стрэддлов, {args.steps} шагов, burn-in {args.burn_in}")
+    print(f"J = {args.J}, a1 = {args.a1}, book {args.book:g} straddles, {args.steps} steps, burn-in {args.burn_in}")
     for side, expected in (('short', '> 0'), ('long', '< 0')):
         sub = [r for r in rows if r['side'] == side]
         corrs = [r['corr_flow_vs_past_move'] for r in sub]
-        print(f"{side:5s}: corr(поток дилеров_t, Δp_t-1) по сидам = {[round(c, 2) for c in corrs]} "
-              f"(ожидается {expected}); гамма книги ср. {np.mean([r['mean_book_gamma'] for r in sub]):+.1f}; "
-              f"доля дилеров в обороте {np.mean([r['dealer_share_of_volume'] for r in sub]):.0%}; "
-              f"упавших прогонов: {sum(r['failed_at'] != '' for r in sub)}")
+        print(f"{side:5s}: corr(dealer flow_t, Δp_t-1) by seed = {[round(c, 2) for c in corrs]} "
+              f"(expected {expected}); mean book gamma {np.mean([r['mean_book_gamma'] for r in sub]):+.1f}; "
+              f"dealer share of volume {np.mean([r['dealer_share_of_volume'] for r in sub]):.0%}; "
+              f"failed runs: {sum(r['failed_at'] != '' for r in sub)}")
     ok = (all(r['corr_flow_vs_past_move'] > 0 for r in rows if r['side'] == 'short')
           and all(r['corr_flow_vs_past_move'] < 0 for r in rows if r['side'] == 'long'))
-    print("Проверка механизма:", "пройдена" if ok else "НЕ пройдена")
+    print("Mechanism check:", "passed" if ok else "NOT passed")
 
     import matplotlib
     matplotlib.use("Agg")
@@ -98,7 +98,7 @@ def main():
     ax.grid(alpha=.3, axis='y')
     fig.tight_layout()
     fig.savefig(os.path.join(ROOT, "docs", "mechanism_check.png"), dpi=150)
-    print("сохранено: docs/mechanism_check.csv, docs/mechanism_check.png")
+    print("saved: docs/mechanism_check.csv, docs/mechanism_check.png")
 
 
 if __name__ == "__main__":

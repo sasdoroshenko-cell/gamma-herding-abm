@@ -54,7 +54,7 @@ def main():
         seeds, steps, burn_in = list(range(1, args.seeds + 1)), args.steps, args.burn_in
 
     tasks = [(a1, J, s, steps, burn_in) for a1 in (0.6, 1.0) for J in grid for s in seeds]
-    print(f"{len(tasks)} прогонов по {steps} шагов на {os.cpu_count()} ядрах...")
+    print(f"{len(tasks)} runs of {steps} steps on {os.cpu_count()} cores...")
     with Pool(os.cpu_count()) as pool:
         rows = pool.map(one_run, tasks)
 
@@ -66,9 +66,9 @@ def main():
         writer.writerows(rows)
 
     failed = [r for r in rows if r['failed_at'] != '']
-    print(f"упавших прогонов: {len(failed)} из {len(rows)}")
+    print(f"failed runs: {len(failed)} of {len(rows)}")
     for a1 in (0.6, 1.0):
-        print(f"\na1 = {a1}:   J   mean|m|   chi (среднее по сидам)")
+        print(f"\na1 = {a1}:   J   mean|m|   chi (mean over seeds)")
         for J in grid:
             sub = [r for r in rows if r['a1'] == a1 and r['J'] == J and r['failed_at'] == '']
             if sub:
@@ -79,7 +79,7 @@ def main():
             sub = [r for r in rows if r['a1'] == a1 and r['seed'] == s and r['failed_at'] == '']
             if sub:
                 peaks.append(max(sub, key=lambda r: r['chi'])['J'])
-        print(f"  argmax chi по сидам: {peaks}")
+        print(f"  argmax chi by seed: {peaks}")
 
     import matplotlib
     matplotlib.use("Agg")
@@ -91,17 +91,17 @@ def main():
             axis.scatter([r['J'] for r in sub], [r[key] for r in sub], s=10, alpha=.4, color=color)
             means = [st.mean([r[key] for r in sub if r['J'] == J]) for J in grid]
             axis.plot(grid, means, color=color, label=f"a1 = {a1}")
-    ax[0].set_ylabel("среднее |m| после burn-in")
+    ax[0].set_ylabel("mean |m| after burn-in")
     ax[1].set_ylabel("χ = N_ch · Var(|m|)")
     for axis in ax:
         axis.set_xlabel("J")
         axis.legend()
         axis.grid(alpha=.3)
-    fig.suptitle(f"Отладочная развёртка без дилера: 100 агентов, {len(seeds)} сида, {steps} шагов, burn-in {burn_in}")
+    fig.suptitle(f"Debug sweep without the dealer: 100 agents, {len(seeds)} seeds, {steps} steps, burn-in {burn_in}")
     fig.tight_layout()
     png_path = os.path.join(ROOT, "docs", "debug_sweep_J.png")
     fig.savefig(png_path, dpi=150)
-    print(f"\nсохранено: {os.path.relpath(csv_path, ROOT)}, {os.path.relpath(png_path, ROOT)}")
+    print(f"\nsaved: {os.path.relpath(csv_path, ROOT)}, {os.path.relpath(png_path, ROOT)}")
 
 
 if __name__ == "__main__":

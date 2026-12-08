@@ -1,126 +1,131 @@
-# Параметры модели и экспериментов
+# Model and experiment parameters
 
-Все значения взяты из кода (`AgentBasedModel/`, `options/`, `experiments/config.py`) на момент подготовки `config-v1`. Окончательные n₀, J_fix и J_ref записаны в журнал `docs/prereg.md` (02.12.2026) и вносятся в `experiments/config.py` перед тегом `config-v1`.
+The same table appears as Appendix A1 of the report section of member A ([report/sections_A.md](../report/sections_A.md)).
 
-**Источник значения:**
+All values are taken from the code (`AgentBasedModel/`, `options/`, `experiments/config.py`) as frozen
+under the tag `config-v1`. The final n₀, J_fix and J_ref were recorded in the change log of
+`docs/prereg.md` on 2 December 2026 and entered into `experiments/config.py` before the tag.
 
-- **данные** — подобрано калибровкой по дневным доходностям S&P 500 (`docs/calibration.md`);
-- **литература** — форма правила или значение из опубликованной модели;
-- **базовая модель** — значение по умолчанию из агентной модели курсовой, не менялось;
-- **prereg** — выбрано и зафиксировано в `docs/prereg.md` до полных прогонов;
-- **поправка 1** — изменено поправкой 1 к prereg (раздел 11) до полных прогонов;
-- **правило prereg** — не выбиралось, а вычислено по правилу из prereg.
+**Source of each value:**
 
-## 1. Популяция (112 агентов)
+- **data**: estimated by calibration to daily S&P 500 returns (`docs/calibration.md`);
+- **literature**: the form of a rule or a value from a published model;
+- **base model**: default of the base agent-based model, unchanged;
+- **prereg**: chosen and fixed in `docs/prereg.md` before the full runs;
+- **Amendment 1**: changed by Amendment 1 to the prereg (section 11) before the full runs;
+- **prereg rule**: not chosen but computed by a rule fixed in the prereg.
 
-| Тип | Число | Доля | Источник | Где в коде |
+## 1. Population (112 agents)
+
+| Type | Number | Share | Source | Where in the code |
 |---|---|---|---|---|
-| Шумовые трейдеры (`Random`) | 30 | 26.8% | prereg | `MarketConfig.n_random` |
-| Фундаменталисты (`Fundamentalist`) | 20 | 17.9% | prereg | `MarketConfig.n_fundamentalist` |
-| Чартисты на кольце (`Chartist`) | 35 | 31.3% | prereg | `MarketConfig.n_chartist` |
-| Маркет-мейкеры (`MarketMaker`) | 15 | 13.4% | prereg | `MarketConfig.n_market_maker` |
-| Дилеры опционов (`Dealer`) | 12 | 10.7% | prereg | `MarketConfig.n_dealer` |
+| Noise traders (`Random`) | 30 | 26.8% | prereg | `MarketConfig.n_random` |
+| Fundamentalists (`Fundamentalist`) | 20 | 17.9% | prereg | `MarketConfig.n_fundamentalist` |
+| Chartists on the ring (`Chartist`) | 35 | 31.3% | prereg | `MarketConfig.n_chartist` |
+| Market makers (`MarketMaker`) | 15 | 13.4% | prereg | `MarketConfig.n_market_maker` |
+| Option dealers (`Dealer`) | 12 | 10.7% | prereg | `MarketConfig.n_dealer` |
 
-Каждого типа не меньше 10% (требование задания, раздел 2.2). Дилеры есть во всех конфигурациях; в конфигурации none их книга пуста и они не торгуют.
+Each type makes up at least 10% (assignment requirement, section 2.2). Dealers are present in all
+configurations; in the none configuration their book is empty and they do not trade.
 
-## 2. Биржа и фундаментальная стоимость
+## 2. Exchange and fundamental value
 
-| Параметр | Значение | Источник | Где в коде |
+| Parameter | Value | Source | Where in the code |
 |---|---|---|---|
-| Механизм сопоставления | непрерывный двойной аукцион с книгой лимитных заявок, ценовой приоритет, исполнение по цене встречной заявки | базовая модель | `ExchangeAgent.limit_order`, `market_order` |
-| Цена рынка | середина спреда, округлённая до шага цены | базовая модель | `ExchangeAgent.price` |
-| Шаг цены | 0.1 | базовая модель | округление в `Trader._buy_limit` и др. |
-| Начальная цена | 100 | базовая модель | `ExchangeAgent(price=100)` |
-| Начальный стакан | 1000 заявок, по 500 с ценами из N(75, 25) и N(125, 25); заявки с ценой не выше 100 становятся покупками, выше — продажами; объём каждой — равномерно от 1 до 5 лотов; владельца у них нет, и их никто не отменяет | базовая модель | `ExchangeAgent._fill_book`, `MarketConfig.book_volume` |
-| Безрисковая ставка r | 5·10⁻⁴ за шаг (на деньги агентов) | базовая модель | `ExchangeAgent(rf=5e-4)` |
-| Начальный дивиденд | r · 100 = 0.05 за шаг | базовая модель | `ExchangeAgent.__init__` |
-| Процесс дивиденда | D_{t+1} = D_t · exp(ε), ε ~ N(0, 0.005) | базовая модель | `ExchangeAgent._next_dividend` |
-| Фундаментальная стоимость | дисконтированные известные дивиденды плюс бессрочная рента; при знании одного дивиденда ≈ D/r = 100 | базовая модель | `Fundamentalist.evaluate` |
-| Транзакционные издержки | 0 | базовая модель | `ExchangeAgent(transaction_cost=0)` |
-| Начальные деньги агентов | 1000 (дилеры — 10⁶, чтобы капитал не проходил через ноль: доходность агента делится на капитал) | базовая модель / prereg | `MarketConfig.cash`, `dealer_cash` |
+| Matching | continuous double auction with a limit order book, price priority, execution at the price of the resting order | base model | `ExchangeAgent.limit_order`, `market_order` |
+| Market price | mid-point of the spread, rounded to the tick | base model | `ExchangeAgent.price` |
+| Tick size | 0.1 | base model | rounding in `Trader._buy_limit` etc. |
+| Initial price | 100 | base model | `ExchangeAgent(price=100)` |
+| Initial book | 1000 orders, 500 each with prices from N(75, 25) and N(125, 25); orders priced at or below 100 become bids, above 100 asks; size uniform on 1–5 lots; these orders have no owner and are never cancelled | base model | `ExchangeAgent._fill_book`, `MarketConfig.book_volume` |
+| Risk-free rate r | 5·10⁻⁴ per step (on agents' cash) | base model | `ExchangeAgent(rf=5e-4)` |
+| Initial dividend | r · 100 = 0.05 per step | base model | `ExchangeAgent.__init__` |
+| Dividend process | D_{t+1} = D_t · exp(ε), ε ~ N(0, 0.005) | base model | `ExchangeAgent._next_dividend` |
+| Fundamental value | discounted known dividends plus a perpetuity; with one known dividend ≈ D/r = 100 | base model | `Fundamentalist.evaluate` |
+| Transaction costs | 0 | base model | `ExchangeAgent(transaction_cost=0)` |
+| Initial cash | 1000 (dealers 10⁶, so that their equity never crosses zero: an agent's return is divided by its equity) | base model / prereg | `MarketConfig.cash`, `dealer_cash` |
 
-## 3. Шумовые трейдеры
+## 3. Noise traders
 
-| Параметр | Значение | Источник | Где в коде |
+| Parameter | Value | Source | Where in the code |
 |---|---|---|---|
-| Направление | покупка или продажа с вероятностью 1/2 | базовая модель | `Random.call` |
-| Действие за шаг | рыночная заявка 15%, лимитная 35%, отмена своей заявки 35%, бездействие 15% | базовая модель | `Random.call` |
-| Цена лимитной заявки | 35% — равномерно внутри спреда; 65% — за лучшей ценой на экспоненциальное расстояние со средним 2.5 | базовая модель | `Random.draw_price`, `draw_delta` |
-| Объём заявки | равномерно от 1 до 5 лотов | базовая модель | `Random.draw_quantity` |
+| Side | buy or sell with probability 1/2 | base model | `Random.call` |
+| Action per step | market order 15%, limit order 35%, cancel own order 35%, nothing 15% | base model | `Random.call` |
+| Limit price | 35%: uniform inside the spread; 65%: behind the best price at an exponential distance with mean 2.5 | base model | `Random.draw_price`, `draw_delta` |
+| Order size | uniform on 1–5 lots | base model | `Random.draw_quantity` |
 
-## 4. Фундаменталисты
+## 4. Fundamentalists
 
-| Параметр | Значение | Источник | Где в коде |
+| Parameter | Value | Source | Where in the code |
 |---|---|---|---|
-| Знание будущих дивидендов | 1 | базовая модель | `Fundamentalist(access=1)` |
-| Объём заявки | min(round(\|p_f − p\| / p / 0.005), 5): около 1 лота на каждые 0.5% расхождения цены с фундаментальной, не больше 5 | базовая модель | `Fundamentalist.draw_quantity` |
-| Действие за шаг | 55% — торговля, 45% — отмена старейшей своей заявки | базовая модель | `Fundamentalist.call` |
-| Правило торговли | если p_f выше лучшей цены продажи: рыночная покупка или лимитная продажа выше p_f (поровну); если ниже лучшей цены покупки — зеркально; внутри спреда — лимитная покупка ниже p_f или продажа выше p_f; отступ от p_f экспоненциальный со средним 2.5 | базовая модель | `Fundamentalist.call` |
+| Known future dividends | 1 | base model | `Fundamentalist(access=1)` |
+| Order size | min(round(\|p_f − p\| / p / 0.005), 5): about 1 lot per 0.5% gap between price and fundamental value, at most 5 | base model | `Fundamentalist.draw_quantity` |
+| Action per step | 55% trade, 45% cancel own oldest order | base model | `Fundamentalist.call` |
+| Trading rule | if p_f is above the best ask: market buy or sell limit above p_f (equally likely); below the best bid: the mirror image; inside the spread: buy limit below p_f or sell limit above p_f; distance from p_f exponential with mean 2.5 | base model | `Fundamentalist.call` |
 
-## 5. Чартисты
+## 5. Chartists
 
-| Параметр | Значение | Источник | Где в коде |
+| Parameter | Value | Source | Where in the code |
 |---|---|---|---|
-| Поле настроения | U = a1·x + (a2/v1)·(Δp/p) + J·local; x — глобальное мнение чартистов, local — среднее настроение соседей по кольцу | литература (Lux & Marchesi, 1999; ценовой член — Samanidou et al., 2007, ур. 17) | `Chartist.sentiment_field` |
-| Вероятность смены настроения за шаг | v1 · (N_ch / N) · exp(∓U) | литература (Lux & Marchesi, 1999) | `Chartist.change_sentiment` |
-| a1, вес глобального мнения | 0.6 | prereg (ниже порога среднего поля a1 = 1, чтобы переход вызывала локальная связь J) | `experiments/config.py: BASE` |
-| a2, вес ценового тренда | 30 | поправка 1 (при a2 = 1 мощность главного теста ≈ 0.05; `docs/power.md`) | `BASE` |
-| v1, частота пересмотра мнения | 0.1 | базовая модель | `BASE` |
-| Соседи на кольце | по 2 с каждой стороны, только чартисты | prereg | `MarketConfig.ring_radius`, `build_market` |
-| Локальная связь J | сетка 0–2 с шагом 0.1 (переменная эксперимента) | prereg | `experiments/config.py: J_GRID` |
-| Действие за шаг | оптимист покупает, пессимист продаёт: рыночная заявка 15%, лимитная 35%, отмена последней своей заявки 35% | базовая модель | `Chartist.call` |
-| Цена и объём заявок | как у шумовых трейдеров | базовая модель | `Random.draw_price`, `draw_quantity` |
+| Sentiment field | U = a1·x + (a2/v1)·(Δp/p) + J·local; x the global chartist opinion, local the mean sentiment of ring neighbours | literature (Lux & Marchesi, 1999; price term: Samanidou et al., 2007, eq. 17) | `Chartist.sentiment_field` |
+| Switching probability per step | v1 · (N_ch / N) · exp(∓U) | literature (Lux & Marchesi, 1999) | `Chartist.change_sentiment` |
+| a1, weight of the global opinion | 0.6 | prereg (below the mean-field threshold a1 = 1, so that the transition is driven by the local coupling J) | `experiments/config.py: BASE` |
+| a2, weight of the price trend | 30 | Amendment 1 (at a2 = 1 the power of the main test ≈ 0.05; `docs/power.md`) | `BASE` |
+| v1, revision frequency | 0.1 | base model | `BASE` |
+| Ring neighbours | 2 on each side, chartists only | prereg | `MarketConfig.ring_radius`, `build_market` |
+| Local coupling J | grid 0–2 in steps of 0.1 (experimental variable) | prereg | `experiments/config.py: J_GRID` |
+| Action per step | optimists buy, pessimists sell: market order 15%, limit order 35%, cancel own latest order 35% | base model | `Chartist.call` |
+| Order price and size | as for noise traders | base model | `Random.draw_price`, `draw_quantity` |
 
-## 6. Маркет-мейкеры
+## 6. Market makers
 
-| Параметр | Значение | Источник | Где в коде |
+| Parameter | Value | Source | Where in the code |
 |---|---|---|---|
-| Котировки | каждый шаг обе стороны, на шаг цены за лучшими ценами; обе котировки сдвигаются против накопленной позиции не больше чем на ширину спреда | исправление базовой модели (prereg, раздел 2) | `MarketMaker.call` |
-| Размер котировки | max(min_quote, softlimit − 1 ∓ позиция) | базовая модель + обязательство котирования | `MarketMaker.call` |
-| `mm_softlimit` | 100 | данные (сетка 5×5; значение совпало с исходным) | `BASE` |
-| `mm_min_quote`, обязательство котирования | 1 (было 5) | данные (калибровка по эксцессу и ACF(\|r\|)) | `BASE` |
+| Quotes | both sides every step, one tick outside the best prices; both quotes shifted against the accumulated position by at most one spread width | correction of the base model (prereg, section 2) | `MarketMaker.call` |
+| Quote size | max(min_quote, softlimit − 1 ∓ position) | base model + quoting obligation | `MarketMaker.call` |
+| `mm_softlimit` | 100 | data (5×5 grid; the value coincided with the original one) | `BASE` |
+| `mm_min_quote`, quoting obligation | 1 (was 5) | data (calibration to excess kurtosis and ACF(\|r\|)) | `BASE` |
 
-## 7. Дилеры опционов
+## 7. Option dealers
 
-| Параметр | Значение | Источник | Где в коде |
+| Parameter | Value | Source | Where in the code |
 |---|---|---|---|
-| Конфигурации | short (продали книгу), none (книга пуста), long (купили книгу) | prereg | `Dealer(side=...)`, `MarketConfig.dealer_side` |
-| Опционы | стрэддлы около денег (колл + пут с одним страйком), страйк = текущая цена | prereg | `Dealer._roll` |
-| Лестница | новый стрэддл каждые 15 шагов, срок 60 шагов, закрытие за 5 шагов до экспирации; в книге 3–4 стрэддла | prereg | `Dealer(issue_every=15, maturity=60, close_before=5)` |
-| Оценка | Блэк–Шоулз с дивидендной доходностью; r = 5·10⁻⁴, q = текущий дивиденд / цена | prereg | `options/black_scholes.py`, `Dealer._rates` |
-| Волатильность | ст. отклонение последних 50 лог-доходностей, не меньше 0.003 за шаг | prereg | `options/volatility.py`, `Dealer(vol_window=50, vol_floor=0.003)` |
-| Хедж | каждый шаг рыночная заявка до позиции −Δ книги, без ограничения размера | prereg | `Dealer.call` |
-| Размер книги n₀ | 240 стрэддлов на всех (20 на дилера, по 5 в каждом выпуске) | правило prereg: λ·\|Γ\| = 0.2, λ ≈ 0.0018, Γ стрэддла 0.459 при S = 100, T = 32.5, σ = 0.003 | `MarketConfig.dealer_book`, `experiments/config.py: N0` |
-| Размеры для анализа чувствительности | {0.25; 0.5; 1; 2; 4}·n₀ | prereg | `SIZE_FACTORS` |
+| Configurations | short (sold the book), none (empty book), long (bought the book) | prereg | `Dealer(side=...)`, `MarketConfig.dealer_side` |
+| Options | at-the-money straddles (a call and a put with one strike), strike = current price | prereg | `Dealer._roll` |
+| Ladder | a new straddle every 15 steps, maturity 60 steps, closed 5 steps before expiry; 3–4 straddles in the book | prereg | `Dealer(issue_every=15, maturity=60, close_before=5)` |
+| Pricing | Black–Scholes with a dividend yield; r = 5·10⁻⁴, q = current dividend / price | prereg | `options/black_scholes.py`, `Dealer._rates` |
+| Volatility | standard deviation of the last 50 log returns, at least 0.003 per step | prereg | `options/volatility.py`, `Dealer(vol_window=50, vol_floor=0.003)` |
+| Hedge | every step a market order up to the position −Δ of the book, size not limited | prereg | `Dealer.call` |
+| Book size n₀ | 240 straddles in total (20 per dealer, 5 in each issue) | prereg rule: λ·\|Γ\| = 0.2, λ ≈ 0.0018, straddle gamma 0.459 at S = 100, T = 32.5, σ = 0.003 | `MarketConfig.dealer_book`, `experiments/config.py: N0` |
+| Sizes for the sensitivity analysis | {0.25; 0.5; 1; 2; 4}·n₀ | prereg | `SIZE_FACTORS` |
 
-## 8. Протокол прогонов
+## 8. Run protocol
 
-| Параметр | Значение | Источник | Где в коде |
+| Parameter | Value | Source | Where in the code |
 |---|---|---|---|
-| Длина прогона | 1500 шагов | prereg | `STEPS` |
-| Burn-in | 500 шагов; статистики по шагам 501–1500 | prereg | `BURN_IN` |
-| Репликации | 60 на конфигурацию в основных тестах, 30 на каждый размер в анализе чувствительности | поправка 1 | `N_REPS`, `N_REPS_SENSITIVITY` |
-| Сиды | 1 000 000·конфигурация + 10 000·размер + 100·точка J + репликация; отладочные +10 000 000 | prereg | `seed()` |
-| J_ref | 0.0 | правило поправки 1 (наибольшая точка левее пика χ с χ ≤ половины максимума; таких нет → 0) | `J_REF` |
-| J_fix | 1.0 | правило prereg (наименьшая точка, где среднее \|m\| без дилеров ≥ 0.8) | `J_FIX` |
-| Прерванные прогоны | точка исключается; больше 3 прерванных точек из 21 — репликация заменяется | prereg | `MAX_FAILED_POINTS` |
-| Гистерезис | 500 шагов при J = 0, затем J вверх и вниз по сетке, 200 шагов на ступень, первые 50 не учитываются | prereg | `HYST_*` |
+| Run length | 1500 steps | prereg | `STEPS` |
+| Burn-in | 500 steps; statistics over steps 501–1500 | prereg | `BURN_IN` |
+| Replications | 60 per configuration in the main tests, 30 per size in the sensitivity analysis | Amendment 1 | `N_REPS`, `N_REPS_SENSITIVITY` |
+| Seeds | 1 000 000·configuration + 10 000·size + 100·J point + replication; debug runs +10 000 000 | prereg | `seed()` |
+| J_ref | 0.0 | rule of Amendment 1 (the largest grid point left of the χ peak with χ at most half the maximum; there is none → 0) | `J_REF` |
+| J_fix | 1.0 | prereg rule (the smallest grid point where mean \|m\| without dealers ≥ 0.8) | `J_FIX` |
+| Failed runs | the grid point is excluded; with more than 3 failed points of 21 the replication is replaced | prereg | `MAX_FAILED_POINTS` |
+| Hysteresis | 500 steps at J = 0, then J up and down the grid, 200 steps per level, the first 50 not used | prereg | `HYST_*` |
 
-## 9. Статистический анализ
+## 9. Statistical analysis
 
-| Параметр | Значение | Источник | Где в коде |
+| Parameter | Value | Source | Where in the code |
 |---|---|---|---|
-| Уровень значимости | α = 0.05, поправка Холма на три гипотезы | prereg | `ALPHA`, `analysis/stats_tests.holm` |
-| Тесты | Джонкхира–Терпстры (Г, В1), Манна–Уитни односторонний (В2) | prereg | `analysis/stats_tests.py` |
-| Перестановки | 10 000 | prereg | `N_PERM` |
-| Бутстрэп | 10 000 повторов, ДИ 95% | prereg | `N_BOOT`, `CI_LEVEL` |
-| Вторичный анализ В1 | σ непересекающихся 10-шаговых доходностей | prereg, раздел 10 | `SIGMA_HORIZON` |
+| Significance level | α = 0.05, Holm correction for three hypotheses | prereg | `ALPHA`, `analysis/stats_tests.holm` |
+| Tests | Jonckheere–Terpstra (MH, A1), one-sided Mann–Whitney (A2) | prereg | `analysis/stats_tests.py` |
+| Permutations | 10 000 | prereg | `N_PERM` |
+| Bootstrap | 10 000 resamples, 95% CI | prereg | `N_BOOT`, `CI_LEVEL` |
+| Secondary analysis of A1 | σ of non-overlapping 10-step returns | prereg, section 10 | `SIGMA_HORIZON` |
 
-## 10. Данные для калибровки
+## 10. Calibration data
 
-| Параметр | Значение | Источник |
+| Parameter | Value | Source |
 |---|---|---|
-| Инструмент, источник, период | S&P 500 (^GSPC), Yahoo Finance, дневные цены закрытия 2015–2024, 2515 доходностей | данные |
-| Целевые моменты | средний ACF(\|r\|) на лагах 1–20 = 0.285; эксцесс = 15.7 | данные |
-| Не входили в критерий, приводятся для сравнения | σ = 0.0113 в день; автокорреляция доходностей на лаге 1 = −0.135 | данные |
-| Шаг модели | короткий внутридневной интервал: уровень σ модели (≈ 0.0014 за шаг) ниже дневного, калибровка ведётся по форме распределения | prereg (решение команды) |
+| Instrument, source, period | S&P 500 (^GSPC), Yahoo Finance, daily closing prices 2015–2024, 2515 returns | data |
+| Target moments | mean ACF(\|r\|) at lags 1–20 = 0.285; excess kurtosis = 15.7 | data |
+| Not in the criterion, reported for comparison | σ = 0.0113 per day; lag-1 autocorrelation of returns = −0.135 | data |
+| Model step | a short intraday interval: the level of the model's σ (≈ 0.0014 per step) is below the daily one, so the calibration targets the shape of the distribution | prereg (team decision) |
