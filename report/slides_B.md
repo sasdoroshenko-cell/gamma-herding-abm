@@ -76,16 +76,20 @@ Observed median σ ratio to none at J_fix, 30 runs per group, 95% bootstrap CI, 
 | 2n₀ = 480 | 1.45 | **0.75** [0.64; 0.99] | 0.76 | 0.90 [0.69; 1.16] |
 | 4n₀ = 960 | 2.02 | **1.56** [1.16; 2.14] | 0.60 | 1.04 [0.81; 1.30] |
 
-- At n₀ the prediction for short gamma is close to the data; across sizes it is not monotone
+- At n₀ the prediction for short gamma is close to the data; across sizes the ratios do not grow with
+  the book
+- Single sizes are fragile: with one pooled baseline of 150 'none' runs, 2n₀ short is 0.83 [0.76; 1.03]
 - Long gamma: every interval includes 1, no damping
 - Exploratory, outside the Holm family; λ and Γ uncertainty not included
 
 > **Speech (≈ 50 s).** Finally, F10 checks the Frey prediction against the full experiment. For each book
 > size we compare the multiplier with the observed ratio of median volatility to the market without
 > dealers, at J_fix, with bootstrap intervals. At our base book the prediction for short gamma, 1.16, is
-> very close to the observed 1.18, although that interval still includes one. But the response is not
-> monotone: at twice the book short gamma even lowers volatility, and at four times it raises it by about
-> 1.6, below the predicted two. For long gamma we never see the predicted damping. So the local Frey
+> very close to the observed 1.18, although that interval still includes one. But the response does not
+> grow with the book as Frey predicts, and single sizes are fragile: the low value at twice the book
+> depends on which runs without dealers we compare with, and with one pooled baseline its interval
+> includes one. At four times the book volatility rises by about 1.6, below the predicted two. For long
+> gamma we never see the predicted damping. So the local Frey
 > multiplier is a good benchmark at the size we designed for, but it does not describe the market across
 > book sizes. This is an exploratory comparison, outside the corrected tests. Gleb will now show the tests
 > of our three hypotheses.

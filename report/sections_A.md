@@ -116,20 +116,41 @@ term was too weak for any dealer effect to be detectable. The revision rate is v
 **Market makers** quote both sides in every step, one tick outside the best prices. Their quoted sizes are
 max(min_quote, softlimit − 1 − position) on the bid and max(min_quote, softlimit − 1 + position) on the
 ask, and both quotes are shifted in the same direction against the accumulated position by at most one
-spread width. The quoting obligation min_quote keeps both sides of the book populated even at the
-inventory limit. The two parameters softlimit = 100 and min_quote = 1 were estimated in the calibration
-(section of member B).
+spread width. The quoting obligation min_quote keeps at least one lot on each side even at the inventory
+limit, which makes an empty side rare but not impossible: in all failed runs the market makers were close
+to their inventory limit and quoted a single lot on the side that then emptied. The two parameters
+softlimit = 100 and min_quote = 1 were estimated in the calibration (section of member B).
+
+**Simplifications of the market mechanics.** The order book of the base model differs from an exchange in
+a few details, which we keep because the market was calibrated with them. Orders at the same price are
+executed newest first, so there is price priority but no time priority. Filled orders stay in the agents'
+lists of their orders; a cancellation that picks such an order does nothing, so the effective cancellation
+rate of noise traders is about 20% per step rather than 35%. With a spread of one tick, a limit order drawn
+"inside the spread" is rounded to the best price, and about 14% of the limit orders of noise traders and
+chartists execute on arrival; the order-flow journal counts them as aggressive. The mid-price is rounded to
+the tick, and a mid-point that falls between two ticks is rounded up or down without a systematic drift;
+in test runs this rounding accounts for roughly a quarter of the variance of one-step price changes, which
+enters both the chartists' price term and the one-step volatility of A1. Finally, agents face no budget or
+short-sale constraints: no decision depends on cash, and dividends and interest are paid with the correct
+sign on negative positions. All of these features are identical in the three configurations, so they do
+not bias the comparison between short, none and long.
 
 ### Option dealers
 
 **Book.** The 12 dealers are identical and share a book of n₀ = 240 at-the-money straddles, a call and a
-put with the same strike. A straddle at the money has almost no delta and the largest gamma, so it gives
-the dealer a gamma exposure with little directional position. Each dealer holds a ladder: every 15 steps
+put with the same strike. A straddle near the money has the largest gamma and a small delta, so it gives
+the dealer a gamma exposure with little directional position. The delta is not exactly zero: with
+per-step rates the drift term (r − q)·T is comparable to σ√T, and a straddle struck at the current price
+starts with a delta between about −0.18 and +0.19, depending on the dividend yield of the run. Each dealer holds a ladder: every 15 steps
 it opens a straddle with maturity 60 steps and strike equal to the current price, and it closes a straddle
 5 steps before expiry, so the book contains 3–4 straddles of different ages (20 straddles per dealer, 5
 in each issue). At the start the full ladder is already in place, struck at the initial price. The
 counterparties of the options are clients outside the model: premiums and close-out values change only
-the dealer's cash and never reach the order book. The size n₀ was fixed in advance by the Frey rule
+the dealer's cash and never reach the order book. Closing a straddle does, however, release its hedge:
+the book delta jumps, and the dealer unwinds the stock position accumulated over the straddle's life with
+one market order in that step. These close-out steps carry about a third of the dealers' volume (36% for
+short and 27% for long gamma in a test run at J = 1), and for short gamma the unwind trades against the
+trend that the hedge followed before. The size n₀ was fixed in advance by the Frey rule
 λ·|Γ_book| = 0.2 (section of member B).
 
 **Pricing.** Options are valued by Black–Scholes with a dividend yield q = D_t/p_t and r = 5·10⁻⁴ per
@@ -231,16 +252,22 @@ median volatility by 19% (ratio 1.19 [0.94; 1.44]; over 10-step returns 1.36 [0.
 median J_c by 0.08 [−0.01; 0.18]. All these effects point in the predicted direction, but only the first
 excludes no effect. Long gamma does not mirror short gamma: the price channel is not weakened (1.03
 [0.91; 1.17] against a predicted 0.87), and volatility and J_c do not differ from the market without
-dealers. We do not have a tested explanation of this asymmetry and report it as a finding. The local Frey
-multiplier is a useful benchmark at the base book but not across book sizes (F10, section of member B): at
-n₀ it predicts the volatility ratio at J_fix well (1.16 against an observed 1.18), whereas at 2·n₀ short
-gamma lowers volatility (0.75 [0.64; 0.99]) instead of raising it by the predicted factor of 1.45, and at
-4·n₀ the predicted damping by long gamma (0.60) lies below the observed interval [0.81; 1.30].
+dealers. We do not have a tested explanation of this asymmetry and report it as a finding.
+The local Frey multiplier is a useful benchmark at the base book but not a reliable predictor across book
+sizes (F10, section of member B). At n₀ it is close to the observed volatility ratio at J_fix (1.16 against
+1.18), but across the five sizes the observed ratios do not grow with the book, and the damping predicted
+for long gamma is never observed. Ratios at single sizes are fragile: they depend on which runs without
+dealers serve as the baseline, and with one pooled baseline the apparent fall of volatility under short
+gamma at 2·n₀ (0.75) becomes 0.83 [0.76; 1.03]. Moreover, the dealers act at a random point within each
+step, so part of the hedge reacts to a price move only in the next step; the multiplier therefore refers to
+volatility over several steps more than over a single step.
 
 **Why the effect is not detected.** The dealers change the price channel by about 10%, while J_c varies
-across replications with a standard deviation of 0.21–0.28. With 60 replications the smallest shift of
-median J_c that the main test detects with 80% power is 0.124, above the observed 0.080; reaching 0.080
-would take about 60·(0.124/0.080)² ≈ 145 replications per configuration. The effect is also smaller than
+across replications with a standard deviation of 0.21–0.28. With 60 replications, a one-sided test of the
+difference in median J_c at α = 0.05 detects a shift of 0.124 with 80% power, above the observed 0.080; a
+simulation of the Jonckheere–Terpstra test at the Holm level, with only short gamma shifting J_c, gives a
+similar value. These are post hoc calculations. Detecting a shift of 0.080 would take about
+60·(0.124/0.080)² ≈ 145 replications per configuration. The effect is also smaller than
 designed: the book size was fixed by the Frey rule for at-the-money straddles, but the ladder drifts away
 from the money, so the multiplier is 1.17 instead of 1.25. Larger books do not change the picture: across
 five sizes there is no consistent growth of the shift, and even at 4·n₀ (M = 1.94) the shift of −0.10 has
@@ -250,8 +277,9 @@ effect of short gamma is not excluded.
 **What this means for real markets.** In our market, short-gamma hedging by dealers with about 11% of the
 turnover strengthens the reaction of prices to herding and tends to raise volatility, in line with the
 empirical link between hedging demand and intraday momentum (Baltussen et al., 2021), but it does not by
-itself push the market into herding at a weaker interaction between traders. For that, hedging would have to be a much larger part of the order flow, or
-traders much more sensitive to the price trend than in our calibration.
+itself push the market into herding at a weaker interaction between traders. For that, hedging would have
+to be a much larger part of the order flow, or traders much more sensitive to the price trend than in our
+calibration.
 
 **Limitations.** (1) *Scale of the model* (member B): the volatility per step is about 0.0014 against
 0.0113 per day in the data, 52% of the steps have a zero return, the lag-1 autocorrelation of returns is
@@ -262,8 +290,12 @@ dealers' channel is practically absent. (3) *Power and measures* (member C): the
 than designed, the hysteresis area with an absolute value is biased upwards by noise, and the sensitivity
 analysis is exploratory. (4) *Dealers* (member A): they price options by Black–Scholes with a historical
 volatility that sits at its floor of 0.003 in most steps, the option counterparties are outside the model,
-the hedge is rebalanced in every step without a no-trade band, and the populations of the trader types are
-fixed; with a single asset, there is no cross-market hedging.
+the hedge is rebalanced in every step without a no-trade band, each closed straddle unwinds its hedge in a
+single market order (about a third of the dealers' volume), new straddles start with a small non-zero
+delta, and the populations of the trader types are fixed; with a single asset, there is no cross-market
+hedging. (5) *Market mechanics* (member A): no time priority at equal prices, filled orders among the
+candidates for cancellation, rounding of the mid-price and no budget constraints (Model section); they are
+the same in all configurations, but they add noise to one-step price changes.
 
 **Further work.** The analysis above suggests four extensions: about 145 replications per configuration
 to test a shift of the size we observed; a model of the microstructure noise in the volatility estimate

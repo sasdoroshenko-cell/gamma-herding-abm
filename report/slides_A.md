@@ -66,7 +66,7 @@ Pre-registered on 23 November 2026, before the dealer was implemented:
 > sitting on a ring: each switches between optimism and pessimism depending on the global mood, the last
 > price change and the mood of its four neighbours, weighted by the coupling J. We keep the global weight
 > at 0.6, below the mean-field threshold of one, so herding appears only when the local coupling J is
-> strong enough. The 12 dealers each hold a ladder of at-the-money straddles: a straddle has almost no
+> strong enough. The 12 dealers each hold a ladder of at-the-money straddles: a straddle has a small
 > delta and maximal gamma, so the sign of the book sets the sign of gamma. Every step they price the book
 > by Black–Scholes and hedge with a market order. The three configurations differ only in that sign; the
 > book size was fixed in advance by the Frey rule, which Semen will explain.

@@ -26,7 +26,14 @@ steps it opens a new at-the-money straddle, and it closes each straddle 5 steps 
    straddles.
 
 At the start each dealer already holds the full ladder (remaining maturities 60, 45, 30 and 15 steps, all
-struck at the initial price), so the book gamma does not start from zero. Each of the 12 dealers holds
+struck at the initial price), so the book gamma does not start from zero.
+
+*What happens when a straddle is closed?* Its delta leaves the book, so the hedge target jumps and the
+dealer unwinds the stock position accumulated over the straddle's life with one market order. These
+close-out steps (every 15 steps) carry about a third of the dealers' volume: 36% for short and 27% for
+long gamma in a test run at J = 1. For short gamma the unwind sells after a rise, against the trend the
+hedge followed before. This is the specified behaviour of a delta hedger, not a bug, and it is named in
+the limitations. Each of the 12 dealers holds
 20 straddles of the book of 240, 5 in each issue.
 
 ## 2. Why straddles, and why a ladder?
@@ -37,7 +44,10 @@ position without a directional bet, and buying it gives long gamma. The ladder k
 stable over time.
 
 **Details.**
-- *Delta.* Δ_straddle = e^(−qT)(2N(d₁) − 1), which is close to zero at the money.
+- *Delta.* Δ_straddle = e^(−qT)(2N(d₁) − 1), small near the money but not exactly zero here: with
+  per-step rates the drift term (r − q)·T is comparable to σ√T, so a straddle struck at the current price
+  starts with a delta between about −0.18 and +0.19, depending on the dividend yield of the run
+  (`straddle_delta(100, 100, 60, 5e-4, q, 0.003)` = 0.188 at q/r = 0.82, −0.178 at q/r = 1.19).
 - *Gamma.* Γ_straddle = 2e^(−qT)φ(d₁)/(pσ√T), twice the gamma of one call, largest at the money.
 - *Why a ladder.* A single straddle would lose its gamma as the price moves away from the strike and
   would expire. Opening one every 15 steps with maturity 60 keeps 3–4 straddles of different ages and
@@ -185,7 +195,7 @@ switching rule. In none their book is empty and they never trade (`tests/test_de
 
 **Who buys the options from the dealers?** Clients outside the model. Premiums and close-out values only
 change the dealers' cash and never create orders in the book; the only trace of the options in the market
-is the hedge flow. This isolates the hedging channel from any option-market effects.
+is the hedge flow, including the unwind of the hedge when a straddle is closed. This isolates the hedging channel from any option-market effects.
 
 **Why hedge with market orders, every step, without a limit on size?** That is the textbook continuous
 delta hedge and the case the Frey model describes. Real dealers hedge in bands and in discrete times,
@@ -198,3 +208,11 @@ price channel is not weakened. We report it as a finding, not as a mechanism.
 **Is the model a realistic market?** It reproduces two stylized facts in shape, fat tails and volatility
 clustering, but not the level of volatility, and one step is a short intraday interval of unknown length.
 Our conclusions are about the mechanism in this artificial market, not a forecast for the S&P 500.
+
+**Is the order book realistic?** It is a continuous double auction with price priority, but with a few
+simplifications of the base model that we kept because the market was calibrated with them: orders at the
+same price execute newest first (no time priority); filled orders stay in the agents' lists, so some
+cancellations do nothing (noise traders effectively cancel about 20% per step, not 35%); the mid-price is
+rounded to the tick, which adds noise to one-step price changes; and agents have no budget or short-sale
+limits. All of these are the same in short, none and long, so they add noise but do not bias the
+comparison (Model section, "Simplifications of the market mechanics").
