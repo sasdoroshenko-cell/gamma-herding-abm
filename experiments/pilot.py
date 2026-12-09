@@ -56,9 +56,9 @@ def git_state() -> str:
                               text=True, check=True).stdout.strip()
         dirty = subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT, capture_output=True,
                                text=True, check=True).stdout.strip()
-        return head + (' + незакоммиченные изменения' if dirty else '')
+        return head + (' + uncommitted changes' if dirty else '')
     except Exception:
-        return 'нет git'
+        return 'no git'
 
 
 def timed(fn, *args, **kwargs):
@@ -83,23 +83,23 @@ def main():
     n0 = args.book
 
     # 1. sweep at the base book size
-    print('1. Развёртка по J')
+    print('1. J sweep')
     sweep_path = os.path.join(OUT, 'sweep.csv')
     _, sweep_wall = timed(rs.sweep, list(C.CONFIGS), [C.BASE_SIZE], grid, args.reps, n0, sweep_path,
                           args.workers, debug=True)
     # 2. hysteresis with the full protocol of the prereg (21 levels up and down, 8900 steps)
-    print('2. Гистерезис')
+    print('2. Hysteresis')
     hyst_path = os.path.join(OUT, 'hysteresis.csv')
     _, hyst_wall = timed(rh.hysteresis, list(C.CONFIGS), args.hyst_reps, n0, hyst_path, args.workers, debug=True)
     # 3. book-size probe: does the market survive 4 * n0, and how long does a run take
-    print('3. Проба размеров книги')
+    print('3. Book-size probe')
     probe_path = os.path.join(OUT, 'probe_sizes.csv')
     probe_tasks = [rs.make_task(c, s, j, r, n0, debug=True) for c in ('short', 'long')
                    for s in range(len(C.SIZE_FACTORS)) for j in PROBE_J for r in range(args.probe_reps)]
     _, probe_wall = timed(rs.run_tasks, probe_tasks, probe_path, args.workers)
 
     # 4. analysis
-    print('4. Анализ')
+    print('4. Analysis')
     t_analysis = time.perf_counter()
     df = sus.load_sweep(sweep_path)
     js = [C.J_GRID[j] for j in grid]
@@ -138,24 +138,24 @@ def main():
     cpu_hyst = len(C.CONFIGS) * C.N_REPS * per_loop
     reserve = 1.05   # replacement runs (prereg, section 7)
     plan = pd.DataFrame([
-        ('основной (Г и В1)', n_main, cpu_main),
-        ('чувствительность, 4 доп. размера', 4 * len(C.CONFIGS) * len(C.J_GRID) * C.N_REPS_SENSITIVITY, cpu_sens),
-        ('гистерезис (В2)', len(C.CONFIGS) * C.N_REPS, cpu_hyst),
-    ], columns=['эксперимент', 'прогонов', 'cpu_s'])
-    plan['ЦП, ч'] = plan['cpu_s'] * reserve / 3600
-    plan[f'на этой машине, ч ({args.workers} процессов)'] = plan['cpu_s'] * reserve / speedup / 3600
+        ('main (MH and A1)', n_main, cpu_main),
+        ('sensitivity, 4 extra sizes', 4 * len(C.CONFIGS) * len(C.J_GRID) * C.N_REPS_SENSITIVITY, cpu_sens),
+        ('hysteresis (A2)', len(C.CONFIGS) * C.N_REPS, cpu_hyst),
+    ], columns=['experiment', 'runs', 'cpu_s'])
+    plan['CPU, h'] = plan['cpu_s'] * reserve / 3600
+    plan[f'on this machine, h ({args.workers} processes)'] = plan['cpu_s'] * reserve / speedup / 3600
     plan = plan.drop(columns='cpu_s')
     total_wall = plan.iloc[:, -1].sum()
 
     probe_fail = probe.assign(failed=probe['failed_at'].notna()).groupby(['config', 'size_index']).agg(
-        прогонов=('failed', 'size'), прервано=('failed', 'sum'), время_с=('runtime_s', 'mean'),
-        доля_дилеров=('dealer_share', 'mean'), гамма_книги=('dealer_gamma', 'mean')).reset_index()
-    probe_fail.insert(2, 'книга', [C.SIZE_FACTORS[s] * n0 for s in probe_fail['size_index']])
+        runs=('failed', 'size'), failed=('failed', 'sum'), time_s=('runtime_s', 'mean'),
+        dealer_share=('dealer_share', 'mean'), book_gamma=('dealer_gamma', 'mean')).reset_index()
+    probe_fail.insert(2, 'book', [C.SIZE_FACTORS[s] * n0 for s in probe_fail['size_index']])
 
     write_doc(args, code, grid, n0, df, h, probe, sweep_wall, hyst_wall, probe_wall, analysis_wall, speedup, per_run,
               per_loop, plan, total_wall, failures, probe_fail, j_fix, j_ref, reports, written)
-    print(f"\nготово: docs/pilot.md, docs/pilot.png, results/pilot/ ({', '.join(written)})")
-    print(f"полный счёт на этой машине: ~{total_wall:.1f} ч")
+    print(f"\ndone: docs/pilot.md, docs/pilot.png, results/pilot/ ({', '.join(written)})")
+    print(f"full computation on this machine: ~{total_wall:.1f} h")
 
 
 def overview(df, jc, h, hs, path, args):
@@ -164,11 +164,11 @@ def overview(df, jc, h, hs, path, args):
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(2, 2, figsize=(11, 8))
     mf.plot_curves(ax[0, 0], df, jc, 'chi', ylabel='χ(J) = N_ch · Var(|m|)')
-    mf.plot_curves(ax[0, 1], df, jc, 'mean_abs_m', ylabel='среднее |m| после burn-in')
+    mf.plot_curves(ax[0, 1], df, jc, 'mean_abs_m', ylabel='mean |m| after burn-in')
     mf.plot_jc(ax[1, 0], jc)
     mf.plot_hysteresis(ax[1, 1], h, hs, configs=('short', 'none'))
-    fig.suptitle(f'Пилот конвейера (не результат): {args.reps} репликаций, шаг сетки {args.grid_step}, '
-                 f'книга {args.book:g} (предварительная), модель не откалибрована', fontsize=10)
+    fig.suptitle(f'Pipeline pilot (not a result): {args.reps} replications, grid step {args.grid_step}, '
+                 f'book {args.book:g} (provisional), model not calibrated', fontsize=10)
     fig.tight_layout()
     fig.savefig(path, dpi=130)
     plt.close(fig)
@@ -177,54 +177,55 @@ def overview(df, jc, h, hs, path, args):
 def write_doc(args, code, grid, n0, df, h, probe, sweep_wall, hyst_wall, probe_wall, analysis_wall, speedup, per_run,
               per_loop, plan, total_wall, failures, probe_fail, j_fix, j_ref, reports, written):
     timing = pd.DataFrame([
-        ('развёртка по J', len(df), f"{df['runtime_s'].mean():.2f}", f'{sweep_wall:.0f}'),
-        ('гистерезис (8900 шагов)', len(h), f'{per_loop:.1f}', f'{hyst_wall:.0f}'),
-        ('проба размеров книги', len(probe), f"{probe['runtime_s'].mean():.2f}", f'{probe_wall:.0f}'),
-        ('анализ: J_c, тесты (10 000 перестановок и бутстрэп-повторов)', '—', '—', f'{analysis_wall:.0f}'),
-    ], columns=['этап', 'прогонов', 'с на прогон (1 процесс)', 'всего, с'])
-    per_config = pd.DataFrame({'конфигурация': per_run.index, 'с на прогон 1500 шагов': per_run.values})
+        ('J sweep', len(df), f"{df['runtime_s'].mean():.2f}", f'{sweep_wall:.0f}'),
+        ('hysteresis (8900 steps)', len(h), f'{per_loop:.1f}', f'{hyst_wall:.0f}'),
+        ('book-size probe', len(probe), f"{probe['runtime_s'].mean():.2f}", f'{probe_wall:.0f}'),
+        ('analysis: J_c, tests (10 000 permutations and bootstrap resamples)', '—', '—', f'{analysis_wall:.0f}'),
+    ], columns=['stage', 'runs', 's per run (1 process)', 'total, s'])
+    per_config = pd.DataFrame({'configuration': per_run.index, 's per run of 1500 steps': per_run.values})
     lines = [
-        '# Пилот конвейера (задача C-8, контрольная точка M4)', '',
-        f'Создано скриптом `experiments/pilot.py` {date.today():%d.%m.%Y}. Код: {code}. '
-        f'Машина: {platform.machine()}, {os.cpu_count()} ядер, Python {platform.python_version()}.', '',
-        '**Это не результат.** Модель ещё не откалибрована, размер книги предварительный '
-        f'(n₀ = {n0:g}), репликаций мало, сетка грубая, сиды из отладочного потока '
-        '(не совпадают ни с одним прогоном полного эксперимента). Цель — проверить, что конвейер проходит '
-        'целиком, и узнать, сколько займёт полный счёт. В отчёт эти числа не идут.', '',
-        '## Что прогнано', '',
-        f'1. Развёртка по J: 3 конфигурации × {len(grid)} точек сетки (шаг {args.grid_step}) × {args.reps} '
-        f'репликаций, {C.STEPS} шагов, burn-in {C.BURN_IN}; запись сводок с дозапуском.',
-        f'2. Гистерезис по протоколу prereg: 3 конфигурации × {args.hyst_reps} репликации, 21 ступень вверх и '
-        f'21 вниз по {C.HYST_STEP} шагов, burn-in {C.HYST_BURN_IN}.',
-        f'3. Проба размеров книги: short и long, n ∈ {{0.25; 0.5; 1; 2; 4}}·n₀, J ∈ {{0.5; 1.0; 1.5}}, '
-        f'{args.probe_reps} репликации.',
-        '4. Анализ: χ(J) и J_c (парабола по трём точкам, флаг края), правила замены прерванных прогонов, '
-        'J_fix и J_ref по правилам prereg, три теста с размерами эффекта, бутстрэп-ДИ и поправкой Холма.',
-        f"5. Рисунки: {', '.join(written)} в `results/pilot/`, обзор — `docs/pilot.png`.", '',
-        '## Время', '', md_table(timing), '', md_table(per_config, '{:.2f}'), '',
-        f'Параллельное ускорение на развёртке: {speedup:.1f}× при {args.workers} процессах '
-        '(сумма времени прогонов / время по часам).', '',
-        '## План полного счёта', '',
-        f'Основной эксперимент: 3 × 21 × {C.N_REPS} = {len(C.CONFIGS) * len(C.J_GRID) * C.N_REPS} прогонов (В1 берёт σ из тех же прогонов при J_fix). '
-        f'Чувствительность: ещё 4 размера книги × 3 × 21 × {C.N_REPS_SENSITIVITY} (на базовом размере — первые '
-        f'{C.N_REPS_SENSITIVITY} репликаций основного эксперимента). '
-        f'Гистерезис: 3 × {C.N_REPS} длинных прогонов. Запас 5% на замены прерванных прогонов.', '',
+        '# Pipeline pilot (task C-8, milestone M4)', '',
+        f'Created by `experiments/pilot.py` on {date.today():%d.%m.%Y}. Code: {code}. '
+        f'Machine: {platform.machine()}, {os.cpu_count()} cores, Python {platform.python_version()}.', '',
+        '**This is not a result.** The model is not calibrated yet, the book size is provisional '
+        f'(n₀ = {n0:g}), there are few replications, the grid is coarse and the seeds come from the debug stream '
+        '(they coincide with no run of the full experiment). The aim is to check that the pipeline runs end to '
+        'end and to learn how long the full computation will take. These numbers do not go into the report.', '',
+        '## What was run', '',
+        f'1. J sweep: 3 configurations × {len(grid)} grid points (step {args.grid_step}) × {args.reps} '
+        f'replications, {C.STEPS} steps, burn-in {C.BURN_IN}; summaries written with resume.',
+        f'2. Hysteresis by the protocol of the prereg: 3 configurations × {args.hyst_reps} replications, 21 levels up '
+        f'and 21 down of {C.HYST_STEP} steps each, burn-in {C.HYST_BURN_IN}.',
+        f'3. Book-size probe: short and long, n ∈ {{0.25; 0.5; 1; 2; 4}}·n₀, J ∈ {{0.5; 1.0; 1.5}}, '
+        f'{args.probe_reps} replications.',
+        '4. Analysis: χ(J) and J_c (parabola through three points, edge flag), the rules for replacing failed '
+        'runs, J_fix and J_ref by the rules of the prereg, three tests with effect sizes, bootstrap CIs and the '
+        'Holm correction.',
+        f"5. Figures: {', '.join(written)} in `results/pilot/`, overview in `docs/pilot.png`.", '',
+        '## Time', '', md_table(timing), '', md_table(per_config, '{:.2f}'), '',
+        f'Parallel speed-up of the sweep: {speedup:.1f}× with {args.workers} processes '
+        '(sum of run times / wall-clock time).', '',
+        '## Plan of the full computation', '',
+        f'Main experiment: 3 × 21 × {C.N_REPS} = {len(C.CONFIGS) * len(C.J_GRID) * C.N_REPS} runs (A1 takes σ '
+        f'from the same runs at J_fix). Sensitivity: 4 more book sizes × 3 × 21 × {C.N_REPS_SENSITIVITY} (at the '
+        f'base size, the first {C.N_REPS_SENSITIVITY} replications of the main experiment). '
+        f'Hysteresis: 3 × {C.N_REPS} long runs. A reserve of 5% for replacing failed runs.', '',
         md_table(plan, '{:.2f}'), '',
-        f'Итого на этой машине около {total_wall:.1f} ч. Порядок: основной эксперимент и гистерезис сразу после '
-        '`config-v1`, чувствительность следом; при нехватке времени `--configs` делит счёт между ноутбуками '
-        '(сиды детерминированы, CSV сливаются).', '',
-        '## Прерванные прогоны', '', md_table(failures), '',
-        'Проба размеров книги (выживает ли рынок при большой книге дилеров):', '', md_table(probe_fail), '',
-        '## Конвейер на пилотных данных', '',
-        f'J_fix по правилу prereg (наименьшая точка сетки, где среднее |m| без дилеров ≥ 0.8): {j_fix:g}; '
-        f'J_ref (наибольшая точка, где ≤ 0.3): {j_ref:g}. Посчитано на неоткалиброванной модели и грубой сетке, '
-        'окончательные значения — после калибровки.', '',
+        f'In total about {total_wall:.1f} h on this machine. Order: the main experiment and hysteresis right after '
+        '`config-v1`, then the sensitivity analysis; if time is short, `--configs` splits the computation between '
+        'laptops (the seeds are deterministic, the CSV files are merged).', '',
+        '## Failed runs', '', md_table(failures), '',
+        'Book-size probe (does the market survive a large dealers\' book):', '', md_table(probe_fail), '',
+        '## The pipeline on the pilot data', '',
+        f'J_fix by the rule of the prereg (the smallest grid point where mean |m| without dealers ≥ 0.8): {j_fix:g}; '
+        f'J_ref (the largest point where it is ≤ 0.3): {j_ref:g}. Computed on the uncalibrated model and a coarse '
+        'grid; the final values come after calibration.', '',
     ]
     for r in reports:
         lines += [r.to_markdown(), '']
-    lines += ['При такой малой выборке выводы тестов ничего не значат: здесь проверяется только, что каждый шаг '
-              'конвейера работает и выдаёт отчёт в нужной форме.', '',
-              '![Пилот](pilot.png)', '']
+    lines += ['With such a small sample the conclusions of the tests mean nothing: this only checks that every '
+              'step of the pipeline works and produces a report in the required form.', '',
+              '![Pilot](pilot.png)', '']
     with open(os.path.join(ROOT, 'docs', 'pilot.md'), 'w') as f:
         f.write('\n'.join(lines))
 

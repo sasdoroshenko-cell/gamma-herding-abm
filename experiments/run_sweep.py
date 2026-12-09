@@ -227,7 +227,7 @@ def run_tasks(tasks, path, workers=None, progress=True) -> list:
                 results.append(row)
                 if progress and (i % max(1, len(todo) // 20) == 0 or i == len(todo)):
                     elapsed = time.perf_counter() - t0
-                    print(f"  {i}/{len(todo)} прогонов, {elapsed:.0f} с, осталось ~{elapsed / i * (len(todo) - i):.0f} с",
+                    print(f"  {i}/{len(todo)} runs, {elapsed:.0f} s, about {elapsed / i * (len(todo) - i):.0f} s left",
                           flush=True)
         finally:
             if pool is not None:
@@ -269,8 +269,8 @@ def top_up_tasks(rows, configs, sizes, grid_indices, n_reps, n0, j_fix_index=Non
             rep = n_reps
             while n_valid < n_reps:   # main hypothesis: whole replications
                 if rep > C.MAX_REP:
-                    print(f"  ВНИМАНИЕ: {config}, размер {size}: поток сидов исчерпан, валидных репликаций "
-                          f"{n_valid} из {n_reps}")
+                    print(f"  WARNING: {config}, size {size}: seed stream exhausted, valid replications "
+                          f"{n_valid} of {n_reps}")
                     break
                 if status.get(rep) != 'valid' and status.get(rep) != 'replaced':
                     tasks += [make_task(config, size, j, rep, n0, steps, burn_in, debug) for j in grid_indices]
@@ -285,7 +285,7 @@ def top_up_tasks(rows, configs, sizes, grid_indices, n_reps, n0, j_fix_index=Non
                 rep = n_reps
                 while ok < n_reps:
                     if rep > C.MAX_REP:
-                        print(f"  ВНИМАНИЕ: {config}: поток сидов при J_fix исчерпан")
+                        print(f"  WARNING: {config}: seed stream at J_fix exhausted")
                         break
                     if rep not in existing and rep not in scheduled:
                         tasks.append(make_task(config, size, j_fix_index, rep, n0, steps, burn_in, debug))
@@ -304,14 +304,14 @@ def sweep(configs, sizes, grid_indices, n_reps, n0, path, workers=None, steps=C.
 
     tasks = [make_task(c, s, j, rep, n0, steps, burn_in, debug, series_path(c, s, j, rep))
              for c in configs for s in sizes for rep in range(n_reps) for j in grid_indices]
-    print(f"{len(tasks)} прогонов в плане, файл {os.path.relpath(path, ROOT)}")
+    print(f"{len(tasks)} runs planned, file {os.path.relpath(path, ROOT)}")
     run_tasks(tasks, path, workers)
     for _ in range(max_rounds if top_up else 0):
         extra = top_up_tasks(read_rows(path), configs, sizes, grid_indices, n_reps, n0, j_fix_index,
                              steps, burn_in, debug)
         if not extra:
             break
-        print(f"замены по правилам prereg: {len(extra)} прогонов")
+        print(f"replacements by the prereg rules: {len(extra)} runs")
         run_tasks(extra, path, workers)
     rows = read_rows(path)
     for c in configs:
@@ -319,8 +319,8 @@ def sweep(configs, sizes, grid_indices, n_reps, n0, path, workers=None, steps=C.
             status = replication_status(rows, c, s, grid_indices)
             n_valid = sum(v == 'valid' for v in status.values())
             if n_valid < n_reps:
-                print(f"  ВНИМАНИЕ: {c}, размер {s}: валидных репликаций {n_valid} из {n_reps} "
-                      f"после замен — это указывается в отчёте")
+                print(f"  WARNING: {c}, size {s}: {n_valid} of {n_reps} valid replications "
+                      f"after replacements; this is reported")
     return rows
 
 
@@ -332,7 +332,7 @@ def report_failures(rows):
         total[(r['config'], r['size_index'])] += 1
         failed[(r['config'], r['size_index'])] += r['failed_at'] != ''
     for key in sorted(total):
-        print(f"  {key[0]:5s} размер {key[1]}: прервано {failed[key]} из {total[key]}")
+        print(f"  {key[0]:5s} size {key[1]}: {failed[key]} of {total[key]} failed")
 
 
 def main():
@@ -374,7 +374,7 @@ def main():
     for pass_sizes, pass_reps in passes:
         rows = sweep(args.configs, pass_sizes, grid, pass_reps, n0, path, args.workers, steps, burn_in, debug,
                      j_fix_index, args.series_reps, os.path.join(ROOT, 'results', 'series'))
-    print(f"готово за {time.perf_counter() - t0:.0f} с; прерванные прогоны:")
+    print(f"done in {time.perf_counter() - t0:.0f} s; failed runs:")
     report_failures([r for r in rows if r['config'] in args.configs and r['size_index'] in sizes])
 
 
