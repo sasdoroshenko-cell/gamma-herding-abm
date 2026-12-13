@@ -44,10 +44,14 @@ None of the three hypotheses is supported. The mechanism is nevertheless visible
 intended direction, short gamma strengthens the price channel of the chartists by a factor of 1.10,
 consistent with the Frey multiplier of 1.17, raises volatility by 19% and lowers the median J_c by 0.08.
 All of these effects point the predicted way, but they lie within the spread between replications, and
-long gamma has no measurable effect. With dealers at about 11% of the traded volume, hedging amplifies
-price moves but is too weak to shift the herding transition detectably. The contribution of the project
+long gamma has no measurable effect. With dealers at about 11% of the traded volume, hedging strengthens
+the reaction of prices to herding but is too weak to shift the herding transition detectably. The contribution of the project
 is to connect the two lines of research in one model and to test the connection by a pre-registered,
 reproducible protocol that explains the size of the null result quantitatively.
+
+Section 2 reviews the literature, Section 3 states the pre-registered hypotheses, Section 4 describes the
+model, its calibration and the size of the dealers' book, Section 5 reports the tests and the sensitivity
+analysis, and Section 6 concludes.
 
 ## Model
 
@@ -82,6 +86,13 @@ prices are drawn from N(75, 25) and N(125, 25); orders priced at or below 100 be
 asks, with sizes uniform on 1–5 lots. The asset pays a dividend that starts at 0.05 per step and follows
 D_{t+1} = D_t·exp(ε), ε ~ N(0, 0.005); with the risk-free rate r = 5·10⁻⁴ per step the fundamental value
 is close to D/r = 100. Trading is free of transaction costs.
+
+**What the matching mechanism rules out.** There is no auctioneer and no market-clearing price: every
+trade happens at the price of an order resting in the book, and the price moves only when orders execute
+against the book or the best quotes change. Price impact is therefore not a parameter but follows from
+the depth of the book, which is what the Frey multiplier needs. The mechanism also rules out trading
+between the quotes without an order there, hidden orders, latency and fees; within a price level there is
+no time priority (see the simplifications below).
 
 ### Traders without options
 
@@ -199,6 +210,65 @@ the replication (refined by a parabola through the three points around the maxim
 is used because in the ordered phase of a finite system the sign of m flips between the two herds, which
 would inflate Var(m) after the transition.
 
+### Algorithms
+
+The three procedures below are the ones that cannot be read off the description directly. Names in
+brackets point to the code.
+
+**Algorithm 1. One simulation step** (`AgentBasedModel/simulator/simulator.py`, `Simulator.simulate`).
+
+```text
+record the state: price p_t (mid-point), agent types and sentiments
+for each chartist i:
+    x     <- (n_opt - n_pess) / N_ch                       # snapshot at the start of the step
+    local <- mean current sentiment (+1 / -1) of the 4 ring neighbours
+    U     <- a1 * x + (a2 / v1) * (p_t - p_{t-1}) / p_t + J * local
+    switch optimist -> pessimist with probability v1 * (N_ch / N) * exp(-U)
+    switch pessimist -> optimist with probability v1 * (N_ch / N) * exp(+U)
+shuffle all 112 agents; each acts once (posts, cancels or executes orders; dealers hedge)
+record signed and gross executed order flow for the step
+pay the dividend D_t per share held and interest r on cash
+draw D_{t+1} = D_t * exp(eps),  eps ~ N(0, 0.005)
+```
+
+**Algorithm 2. One step of a dealer** (`AgentBasedModel/agents/dealer.py`, `Dealer.call`).
+
+```text
+if one side of the order book is empty: log the skip, advance t and return
+p     <- mid-price;  append p to the dealer's price history
+sigma <- max(sample std of up to 50 log returns, 0.003),
+         using 0.003 if fewer than two returns are available
+for each live straddle with T = expiry - t <= 5:                # close 5 steps before expiry
+    cash += sign * q * BS_straddle_price(p, K, T, r, q_div, sigma);  remove it
+if sign != 0 and t > 0 and t mod 15 == 0:                                # new straddle every 15 steps
+    K <- round(p, 0.1);  cash -= sign * q * BS_straddle_price(p, K, 60, r, q_div, sigma)
+    add the straddle (K, expiry t + 60, quantity q)
+Delta_book <- sign * sum over straddles of q * Delta_straddle(p, K, T, r, q_div, sigma)
+Gamma_book <- sign * sum over straddles of q * Gamma_straddle(p, K, T, r, q_div, sigma)
+order <- round(-Delta_book - position)                     # target position = -Delta_book
+send a market buy of order lots if order > 0, a market sell of -order lots if order < 0
+log p, sigma, Delta_book, Gamma_book, order and the unfilled part; advance t
+```
+
+Here sign = −1 for short, +1 for long and 0 for none; q = 5 straddles per issue for each dealer, and
+q_div = D_t/p is the dividend yield.
+
+**Algorithm 3. The critical coupling of one replication** (`analysis/susceptibility.py`,
+`critical_coupling`).
+
+```text
+for each J in 0, 0.1, ..., 2.0:                            # 21 separate simulations
+    run 1500 steps; if the run failed, leave the point out
+    m_t <- (n_opt - n_pess) / N_ch for steps 501..1500
+    chi(J) <- N_ch * Var_t(|m_t|)
+J* <- the grid point with the largest chi
+if J* is the first or last completed point:
+    J_c <- J*, flagged as an edge peak
+else:
+    fit a parabola to J* and its nearest completed neighbours
+    use the vertex if the parabola is concave, clipped to those neighbours
+```
+
 ### The mechanism in the full data (Figure F3)
 
 Before the hypotheses are tested, F3 checks on the runs of the main experiment (3779 valid runs of 3780)
@@ -252,15 +322,16 @@ median volatility by 19% (ratio 1.19 [0.94; 1.44]; over 10-step returns 1.36 [0.
 median J_c by 0.08 [−0.01; 0.18]. All these effects point in the predicted direction, but only the first
 excludes no effect. Long gamma does not mirror short gamma: the price channel is not weakened (1.03
 [0.91; 1.17] against a predicted 0.87), and volatility and J_c do not differ from the market without
-dealers. We do not have a tested explanation of this asymmetry and report it as a finding.
-The local Frey multiplier is a useful benchmark at the base book but not a reliable predictor across book
-sizes (F10, section of member B). At n₀ it is close to the observed volatility ratio at J_fix (1.16 against
-1.18), but across the five sizes the observed ratios do not grow with the book, and the damping predicted
-for long gamma is never observed. Ratios at single sizes are fragile: they depend on which runs without
-dealers serve as the baseline, and with one pooled baseline the apparent fall of volatility under short
-gamma at 2·n₀ (0.75) becomes 0.83 [0.76; 1.03]. Moreover, the dealers act at a random point within each
-step, so part of the hedge reacts to a price move only in the next step; the multiplier therefore refers to
-volatility over several steps more than over a single step.
+dealers. The experiment leaves the source of this asymmetry open.
+The local Frey multiplier provides a benchmark for the base book (F10, section of member B). At J_fix and
+240 straddles, the short-gamma prediction of 1.162 is close to the observed ratio of 1.180 using
+the original control. Both the original and pooled intervals at that size include one. At 480
+straddles, the original ratio is 0.752 [0.638, 0.988]. With the common pool of 150 controls, the
+ratio is 0.830 [0.757, 1.034], so the evidence of a reduction depends on the control sample. At
+960 straddles both short-gamma intervals lie above one. Every long-gamma interval includes one.
+The benchmark assumes immediate feedback. In the simulation dealers act in random order during
+each step, so the response to a price move can extend over several steps. A comparison over
+several return horizons would help assess the role of this delay.
 
 **Why the effect is not detected.** The dealers change the price channel by about 10%, while J_c varies
 across replications with a standard deviation of 0.21–0.28. With 60 replications, a one-sided test of the

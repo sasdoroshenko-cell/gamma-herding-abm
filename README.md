@@ -61,6 +61,39 @@ info.flows[t]                 # {'Random': 3, 'Chartist': -5, ...} at step t
 info.prices[t + 1] - info.prices[t]   # the price change caused by this flow
 ```
 
+## Report and defence
+
+- [Joint report (PDF)](report/report.pdf) and [Markdown source](report/report.md)
+- [Joint slides (PDF)](report/Defence_Slides.pdf)
+- [Timed defence script](report/defence_7min.md), covering slides 1–12 in 6:40 with a 20-second reserve
+- [Part A](report/sections_A.md), [Part B](report/sections_B.md), and [Part C](report/sections_C.md)
+- [Pre-registered hypotheses](report/hypotheses.md) and [statistical results](docs/results.md)
+
+## Reproduce the reported figures
+
+Use an isolated checkout with the dependencies in `requirements.txt` installed. The saved calibration
+inputs and the committed experiment summaries suffice to regenerate F1–F10.
+
+```bash
+shasum -a 256 -c data/calibration/calibration_F1_F2_saved_data.zip.sha256
+unzip -o data/calibration/calibration_F1_F2_saved_data.zip
+python -m calibration.report       # F1–F2
+python scripts/make_f3.py          # F3
+python analysis/make_figures.py    # F4–F9
+python -m frey.summary             # F10 and selected runs
+python -m frey.sensitivity         # F10 with a common pool of 150 controls
+python -m pytest -q
+```
+
+See the [calibration archive instructions](data/calibration/README.md) for what the ZIP restores.
+The figure generators read saved results. To rebuild the statistical tables from the committed full-run
+summaries, run `python analysis/run_analysis.py` before rebuilding the figures. Use the commands below
+only when you intend to rerun simulations. Versions of the numerical and plotting packages can affect
+the last digits of CSV output or the bytes of a figure.
+
+To regenerate the report, run `python scripts/build_report_tex.py` followed by
+`tectonic report/report.tex` from the repository root. The LaTeX source uses Libertinus fonts.
+
 ## Experiments and analysis
 
 All run parameters are in `experiments/config.py`: the J grid, run length and burn-in, the number of replications, book sizes, and the hysteresis and analysis settings. The seed of each run is a function of (configuration, book size, grid point, replication) by the pre-registered formula, so any run can be repeated, and the computation can be split between machines and the CSV files merged afterwards.
@@ -104,11 +137,12 @@ print(report.to_markdown())                 # H0/H1, statistic, p, effect sizes 
 | `options/` | Black–Scholes (price, delta and gamma of calls, puts and straddles) and historical volatility for the dealer | A |
 | `scripts/` | smoke run, debug sweep, mechanism check, figure F3 (`make_f3.py`) | A |
 | `calibration/` | calibration of the return shape to the S&P 500 (ACF of absolute returns, excess kurtosis) | B |
+| `data/calibration/` | saved calibration inputs and instructions for F1–F2 | B |
 | `frey/` | local Frey feedback model: λ, book gamma and the multiplier M = 1/(1 + λΓ) | B |
 | `experiments/` | parameters and seeds, sweeps over J, hysteresis, pipeline pilot | C |
 | `analysis/` | χ(J) and J_c, tests (Jonckheere–Terpstra, Mann–Whitney, Holm, bootstrap), figures | C |
 | `results/summary/` | summary CSV files of the full runs (tracked in git) | C |
-| `report/` | report sections and hypotheses, figures F4–F10 with captions | all |
+| `report/` | joint report, hypotheses, defence script, figures F3–F10 with captions | all |
 | `tests/` | tests | all, each for their own modules |
 | `docs/` | pre-registration, parameter table, calibration, results, debug figures, pilot | all |
 
@@ -117,5 +151,6 @@ Calibration results, figures F1/F2, λ and the commands to reproduce them: [`doc
 Joint report material: [Hypotheses: MH, A1, A2](report/hypotheses.md).
 [F10](report/figures/F10_frey.png) compares the frozen Frey prediction with ratios of median one-step
 volatility at J_fix=1.0, using 30 valid runs per configuration and size. Its table, selected-run audit
-and reproducibility manifest are in `results/summary/frey*`; the interpretation is in
-[part B](report/sections_B.md#f10-comparison-with-the-full-experiment).
+and reproducibility manifest are in `results/summary/frey*`. At 480 straddles the pooled-control
+interval includes one, so the evidence of lower volatility depends on the control sample. See the
+[report section on F10](report/sections_B.md#f10-comparison-with-the-full-experiment).
