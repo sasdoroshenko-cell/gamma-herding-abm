@@ -1,17 +1,17 @@
-# Проверка механизма и устойчивости с дилерами
+# Mechanism and stability check with dealers
 
-Создано скриптом `experiments/kappa_check.py` 27.11.2026. Код: 1498199. Машина: arm64, 18 ядер; счёт 0 мин. Модель: a1 = 0.6, a2 = 30, v1 = 0.1; n₀ = 1152 (предварительно: до калибровки n₀ не задан); 30 репликаций на точку; отладочные сиды.
+Created by `experiments/kappa_check.py` on 09.12.2026. Code: 28203dd. Machine: arm64, 18 cores; computation 0 min. Model: a1 = 0.6, a2 = 30, v1 = 0.1; n₀ = 1152 (provisional: n₀ was not set before calibration); 30 replications per point; debug seeds.
 
-Проверка допущения эмуляции из `docs/power.md`: дилеры умножают ценовой канал поля чартиста κ на множитель Фрея M = 1/(1 + λΓ_book). λ — сдвиг цены на лот по FVS(50) в прогонах none (0.00118, 0.00096), Γ_book — медианная гамма книги дилеров в прогоне. ДИ — бутстрэп отношения медиан. Смотрятся только величины механизма; χ, J_c и σ (величины гипотез) не смотрятся.
+Check of the emulation assumption of `docs/power.md`: the dealers multiply the price channel κ of the chartist field by the Frey multiplier M = 1/(1 + λΓ_book). λ is the price shift per lot from FVS(50) in the none runs (0.00118, 0.00096), Γ_book the median gamma of the dealers' book in a run. The CI is a bootstrap of the ratio of medians. Only mechanism quantities are looked at; χ, J_c and σ (the quantities of the hypotheses) are not.
 
-## Условие поправки 1 при n₀
+## Condition of amendment 1 at n₀
 
-- J = 0.5: κ(short) = 0.457, κ(none) = 0.322, κ(long) = 0.352 — порядок не выполнен
-- J = 1: κ(short) = 0.213, κ(none) = 0.173, κ(long) = 0.133 — порядок выполнен
+- J = 0.5: κ(short) = 0.457, κ(none) = 0.322, κ(long) = 0.352: the order does not hold
+- J = 1: κ(short) = 0.213, κ(none) = 0.173, κ(long) = 0.133: the order holds
 
-## Все размеры книги
+## All book sizes
 
-| J | конфигурация | книга | книга / n₀ | прервано | κ | κ / κ(none) | ДИ 95% | M по Фрею | corr(поток, Δp_{t−1}) | доля дилеров |
+| J | configuration | book | book / n₀ | failed | κ | κ / κ(none) | 95% CI | Frey M | corr(flow, Δp_{t−1}) | dealer share |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 0.5 | none | 0 | 0 | 0/30 | 0.322 | 1 |  | 1 | nan | 0 |
 | 0.5 | long | 288 | 0.25 | 0/30 | 0.354 | 1.1 | [0.91; 1.51] | 0.928 | -0.0701 | 0.16 |

@@ -14,6 +14,7 @@ not looked at. Debug seed stream, so no run coincides with a run of the full exp
 Usage (from the repository root, with .venv active):
     python experiments/kappa_check.py                 # n0 from config.N0, or 1152 while it is unset
     python experiments/kappa_check.py --n0 1044 --reps 30
+    python experiments/kappa_check.py --n0 1152 --analyse-only   # no new runs: the table in results/kappa_check
 Output: results/kappa_check/ (table, not in git) and docs/kappa_check.md
 """
 import argparse
@@ -49,6 +50,8 @@ def main():
     parser.add_argument('--n0', type=float, default=C.N0 if C.N0 is not None else N0_UNSET)
     parser.add_argument('--reps', type=int, default=30)
     parser.add_argument('--workers', type=int, default=os.cpu_count())
+    parser.add_argument('--analyse-only', action='store_true',
+                        help='no new runs: analyse the table results/kappa_check/kappa_n0_<n0>.csv')
     args = parser.parse_args()
     code = git_state()
     os.makedirs(OUT, exist_ok=True)
@@ -60,7 +63,11 @@ def main():
               for side in ('short', 'long') for size in range(len(C.SIZE_FACTORS))
               for j in J_POINTS for rep in range(args.reps)]
     t0 = time.perf_counter()
-    rs.run_tasks(tasks, path, args.workers)
+    if args.analyse_only:
+        if not os.path.exists(path):
+            parser.error(f'--analyse-only: {os.path.relpath(path, ROOT)} not found')
+    else:
+        rs.run_tasks(tasks, path, args.workers)
     wall = time.perf_counter() - t0
 
     d = pd.read_csv(path)
@@ -72,53 +79,60 @@ def main():
         none = ok[ok['config'] == 'none']
         lam = ((none['fvs_50'] - none['spread']) / 50).median()
         k0 = none['kappa'].to_numpy()
-        rows.append({'J': J, 'конфигурация': 'none', 'книга': 0, 'книга / n₀': 0, 'прервано': f"{int(g[g.config == 'none']['failed'].sum())}/{int((g.config == 'none').sum())}",
-                     'κ': np.median(k0), 'κ / κ(none)': 1.0, 'ДИ 95%': '', 'M по Фрею': 1.0,
-                     'corr(поток, Δp_{t−1})': np.nan, 'доля дилеров': 0.0})
+        rows.append({'J': J, 'configuration': 'none', 'book': 0, 'book / n₀': 0,
+                     'failed': f"{int(g[g.config == 'none']['failed'].sum())}/{int((g.config == 'none').sum())}",
+                     'κ': np.median(k0), 'κ / κ(none)': 1.0, '95% CI': '', 'Frey M': 1.0,
+                     'corr(flow, Δp_{t−1})': np.nan, 'dealer share': 0.0})
         for (side, book), h in g[g['config'] != 'none'].groupby(['config', 'book']):
             hk = h[~h['failed']]
-            row = {'J': J, 'конфигурация': side, 'книга': int(book), 'книга / n₀': book / args.n0,
-                   'прервано': f"{int(h['failed'].sum())}/{len(h)}"}
+            row = {'J': J, 'configuration': side, 'book': int(book), 'book / n₀': book / args.n0,
+                   'failed': f"{int(h['failed'].sum())}/{len(h)}"}
             if len(hk) >= 5:
                 k = hk['kappa'].to_numpy()
                 lo, hi = bootstrap_ratio(k, k0, rng)
                 gamma = hk['dealer_gamma'].median()
                 row.update({'κ': np.median(k), 'κ / κ(none)': np.median(k) / np.median(k0),
-                            'ДИ 95%': f'[{lo:.2f}; {hi:.2f}]', 'M по Фрею': 1 / (1 + lam * gamma),
-                            'corr(поток, Δp_{t−1})': hk['corr_flow_past_move'].median(),
-                            'доля дилеров': hk['dealer_share'].median()})
+                            '95% CI': f'[{lo:.2f}; {hi:.2f}]', 'Frey M': 1 / (1 + lam * gamma),
+                            'corr(flow, Δp_{t−1})': hk['corr_flow_past_move'].median(),
+                            'dealer share': hk['dealer_share'].median()})
             rows.append(row)
         rows[-1]['λ'] = lam
     table = pd.DataFrame(rows)
     table.to_csv(os.path.join(OUT, 'kappa_check.csv'), index=False)
 
-    base = table[(table['книга / n₀'] == 1.0) | (table['конфигурация'] == 'none')]
+    base = table[(table['book / n₀'] == 1.0) | (table['configuration'] == 'none')]
     verdict = []
     for J, g in base.groupby('J'):
-        k = dict(zip(g['конфигурация'], g['κ']))
+        k = dict(zip(g['configuration'], g['κ']))
         ok = k.get('short', np.nan) > k['none'] > k.get('long', np.nan)
         verdict.append(f"- J = {J:g}: κ(short) = {k.get('short', np.nan):.3f}, κ(none) = {k['none']:.3f}, "
-                       f"κ(long) = {k.get('long', np.nan):.3f} — порядок {'выполнен' if ok else 'не выполнен'}")
+                       f"κ(long) = {k.get('long', np.nan):.3f}: the order {'holds' if ok else 'does not hold'}")
     lam_text = ', '.join(f"{v:.5f}" for v in table.get('λ', pd.Series(dtype=float)).dropna())
 
+    if C.N0 is not None and args.n0 == C.N0:
+        n0_note = 'from config.py'
+    elif args.n0 == N0_UNSET:
+        n0_note = 'provisional: n₀ was not set before calibration'
+    else:
+        n0_note = 'set with --n0'
     lines = [
-        '# Проверка механизма и устойчивости с дилерами', '',
-        f'Создано скриптом `experiments/kappa_check.py` {date.today():%d.%m.%Y}. Код: {code}. '
-        f'Машина: {platform.machine()}, {os.cpu_count()} ядер; счёт {wall / 60:.0f} мин. '
-        f'Модель: a1 = {C.BASE.a1:g}, a2 = {C.BASE.a2:g}, v1 = {C.BASE.v1:g}; n₀ = {args.n0:g} '
-        f"({'из config.py' if C.N0 is not None else 'предварительно: до калибровки n₀ не задан'}); "
-        f'{args.reps} репликаций на точку; отладочные сиды.', '',
-        'Проверка допущения эмуляции из `docs/power.md`: дилеры умножают ценовой канал поля чартиста κ на '
-        'множитель Фрея M = 1/(1 + λΓ_book). λ — сдвиг цены на лот по FVS(50) в прогонах none '
-        f'({lam_text}), Γ_book — медианная гамма книги дилеров в прогоне. ДИ — бутстрэп отношения медиан. '
-        'Смотрятся только величины механизма; χ, J_c и σ (величины гипотез) не смотрятся.', '',
-        '## Условие поправки 1 при n₀', '', *verdict, '',
-        '## Все размеры книги', '', md_table(table.drop(columns=[c for c in ('λ',) if c in table])), '',
+        '# Mechanism and stability check with dealers', '',
+        f'Created by `experiments/kappa_check.py` on {date.today():%d.%m.%Y}. Code: {code}. '
+        f'Machine: {platform.machine()}, {os.cpu_count()} cores; computation {wall / 60:.0f} min. '
+        f'Model: a1 = {C.BASE.a1:g}, a2 = {C.BASE.a2:g}, v1 = {C.BASE.v1:g}; n₀ = {args.n0:g} ({n0_note}); '
+        f'{args.reps} replications per point; debug seeds.', '',
+        'Check of the emulation assumption of `docs/power.md`: the dealers multiply the price channel κ of the '
+        'chartist field by the Frey multiplier M = 1/(1 + λΓ_book). λ is the price shift per lot from FVS(50) in '
+        f'the none runs ({lam_text}), Γ_book the median gamma of the dealers\' book in a run. The CI is a '
+        'bootstrap of the ratio of medians. Only mechanism quantities are looked at; χ, J_c and σ (the '
+        'quantities of the hypotheses) are not.', '',
+        '## Condition of amendment 1 at n₀', '', *verdict, '',
+        '## All book sizes', '', md_table(table.drop(columns=[c for c in ('λ',) if c in table])), '',
     ]
     with open(os.path.join(ROOT, 'docs', 'kappa_check.md'), 'w') as f:
         f.write('\n'.join(lines))
     print('\n'.join(verdict))
-    print('сохранено: docs/kappa_check.md')
+    print('saved: docs/kappa_check.md')
 
 
 if __name__ == '__main__':

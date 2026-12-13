@@ -1,47 +1,49 @@
-# Пилот конвейера (задача C-8, контрольная точка M4)
+# Pipeline pilot (task C-8, milestone M4)
 
-Создано скриптом `experiments/pilot.py` 26.11.2026. Код: 2f651e6. Машина: arm64, 18 ядер, Python 3.13.15.
+Created by `experiments/pilot.py` on 26.11.2026. Code: 2f651e6. Machine: arm64, 18 cores, Python 3.13.15.
 
-**Это не результат.** Модель ещё не откалибрована, размер книги предварительный (n₀ = 288), репликаций мало, сетка грубая, сиды из отладочного потока (не совпадают ни с одним прогоном полного эксперимента). Цель — проверить, что конвейер проходит целиком, и узнать, сколько займёт полный счёт. В отчёт эти числа не идут.
+**This is not a result.** The model is not calibrated yet, the book size is provisional (n₀ = 288), there are few replications, the grid is coarse and the seeds come from the debug stream (they coincide with no run of the full experiment). The aim is to check that the pipeline runs end to end and to learn how long the full computation will take. These numbers do not go into the report.
 
-## Что прогнано
+*The pilot ran on 26 November, before calibration and amendment 1. The English test summaries and `docs/pilot.png` use the saved pilot tables in `results/pilot/`. The simulations and numerical results are those of the original run. The timing forecast below uses the original plan of 30 replications. The historical J_ref value uses the rule in force at the time (mean |m| ≤ 0.3). A new run of the pilot uses the amended rule.*
 
-1. Развёртка по J: 3 конфигурации × 11 точек сетки (шаг 0.2) × 6 репликаций, 1500 шагов, burn-in 500; запись сводок с дозапуском.
-2. Гистерезис по протоколу prereg: 3 конфигурации × 3 репликации, 21 ступень вверх и 21 вниз по 200 шагов, burn-in 500.
-3. Проба размеров книги: short и long, n ∈ {0.25; 0.5; 1; 2; 4}·n₀, J ∈ {0.5; 1.0; 1.5}, 2 репликации.
-4. Анализ: χ(J) и J_c (парабола по трём точкам, флаг края), правила замены прерванных прогонов, J_fix и J_ref по правилам prereg, три теста с размерами эффекта, бутстрэп-ДИ и поправкой Холма.
-5. Рисунки: F4_chi.png, F5_m.png, F6_jc.png, F7_sigma.png, F8_hysteresis.png в `results/pilot/`, обзор — `docs/pilot.png`.
+## What was run
 
-## Время
+1. J sweep: 3 configurations × 11 grid points (step 0.2) × 6 replications, 1500 steps, burn-in 500; summaries written with resume.
+2. Hysteresis by the protocol of the prereg: 3 configurations × 3 replications, 21 levels up and 21 down of 200 steps each, burn-in 500.
+3. Book-size probe: short and long, n ∈ {0.25; 0.5; 1; 2; 4}·n₀, J ∈ {0.5; 1.0; 1.5}, 2 replications.
+4. Analysis: χ(J) and J_c (parabola through three points, edge flag), the rules for replacing failed runs, J_fix and J_ref by the rules of the prereg, three tests with effect sizes, bootstrap CIs and the Holm correction.
+5. Figures: F4_chi.png, F5_m.png, F6_jc.png, F7_sigma.png, F8_hysteresis.png in `results/pilot/`, overview in `docs/pilot.png`.
 
-| этап | прогонов | с на прогон (1 процесс) | всего, с |
+## Time
+
+| stage | runs | s per run (1 process) | total, s |
 |---|---|---|---|
-| развёртка по J | 198 | 2.59 | 32 |
-| гистерезис (8900 шагов) | 9 | 23.4 | 27 |
-| проба размеров книги | 60 | 2.92 | 13 |
-| анализ: J_c, тесты (10 000 перестановок и бутстрэп-повторов) | — | — | 1 |
+| J sweep | 198 | 2.59 | 32 |
+| hysteresis (8900 steps) | 9 | 23.4 | 27 |
+| book-size probe | 60 | 2.92 | 13 |
+| analysis: J_c, tests (10 000 permutations and bootstrap resamples) | — | — | 1 |
 
-| конфигурация | с на прогон 1500 шагов |
+| configuration | s per run of 1500 steps |
 |---|---|
 | long | 2.88 |
 | none | 2.57 |
 | short | 2.33 |
 
-Параллельное ускорение на развёртке: 16.2× при 18 процессах (сумма времени прогонов / время по часам).
+Parallel speed-up of the sweep: 16.2× with 18 processes (sum of run times / wall-clock time).
 
-## План полного счёта
+## Plan of the full computation
 
-Основной эксперимент: 3 × 21 × 30 = 1890 прогонов (В1 берёт σ из тех же прогонов при J_fix). Чувствительность: ещё 4 размера книги × 1890 (базовый размер совпадает с основным). Гистерезис: 3 × 30 длинных прогонов. Запас 5% на замены прерванных прогонов.
+Main experiment: 3 × 21 × 30 = 1890 runs (A1 takes σ from the same runs at J_fix). Sensitivity: 4 more book sizes × 1890 (the base size coincides with the main experiment). Hysteresis: 3 × 30 long runs. A reserve of 5% for replacing failed runs.
 
-| эксперимент | прогонов | ЦП, ч | на этой машине, ч (18 процессов) |
+| experiment | runs | CPU, h | on this machine, h (18 processes) |
 |---|---|---|---|
-| основной (Г и В1) | 1890 | 1.43 | 0.09 |
-| чувствительность, 4 доп. размера | 7560 | 6.21 | 0.38 |
-| гистерезис (В2) | 90 | 0.61 | 0.04 |
+| main (MH and A1) | 1890 | 1.43 | 0.09 |
+| sensitivity, 4 extra sizes | 7560 | 6.21 | 0.38 |
+| hysteresis (A2) | 90 | 0.61 | 0.04 |
 
-Итого на этой машине около 0.5 ч. Порядок: основной эксперимент и гистерезис сразу после `config-v1`, чувствительность следом; при нехватке времени `--configs` делит счёт между ноутбуками (сиды детерминированы, CSV сливаются).
+In total about 0.5 h on this machine. Order: the main experiment and hysteresis right after `config-v1`, then the sensitivity analysis; if time is short, `--configs` splits the computation between laptops (the seeds are deterministic, the CSV files are merged).
 
-## Прерванные прогоны
+## Failed runs
 
 | config | size_index | runs | failed_runs | replaced_reps | used_reps | edge_peaks |
 |---|---|---|---|---|---|---|
@@ -49,9 +51,9 @@
 | none | 2 | 66 | 0 | 0 | 6 | 0 |
 | short | 2 | 66 | 0 | 0 | 6 | 0 |
 
-Проба размеров книги (выживает ли рынок при большой книге дилеров):
+Book-size probe (does the market survive a large dealers' book):
 
-| config | size_index | книга | прогонов | прервано | время_с | доля_дилеров | гамма_книги |
+| config | size_index | book | runs | failed | time_s | dealer_share | book_gamma |
 |---|---|---|---|---|---|---|---|
 | long | 0 | 72 | 6 | 0 | 3.12 | 0.0415 | 27 |
 | long | 1 | 144 | 6 | 0 | 3.24 | 0.0816 | 59.3 |
@@ -64,54 +66,54 @@
 | short | 3 | 576 | 6 | 0 | 2.96 | 0.266 | -220 |
 | short | 4 | 1.15e+03 | 6 | 0 | 2.81 | 0.441 | -323 |
 
-## Конвейер на пилотных данных
+## The pipeline on the pilot data
 
-J_fix по правилу prereg (наименьшая точка сетки, где среднее |m| без дилеров ≥ 0.8): 1; J_ref (наибольшая точка, где ≤ 0.3): 0.2. Посчитано на неоткалиброванной модели и грубой сетке, окончательные значения — после калибровки.
+J_fix by the rule of the prereg (the smallest grid point where mean |m| without dealers ≥ 0.8): 1; J_ref (the largest point where it is ≤ 0.3): 0.2. Computed on the uncalibrated model and a coarse grid; the final values come after calibration.
 
-**Г. критическая связь J_c = argmax_J χ(J)**
+**MH. critical coupling J_c = argmax_J χ(J)**
 
-- H₀: распределения J_c в трёх конфигурациях одинаковы
-- H₁: J_c(short) ≤ J_c(none) ≤ J_c(long), хотя бы одно неравенство строгое
-- Тест: Джонкхира–Терпстры, односторонний; α = 0.05
-- Наблюдений (репликаций): short: 6, none: 6, long: 6
-- Статистика: J = 53
-- p-значение: 0.554 (перестановочное, 10000 перестановок)
-- p с поправкой Холма: 1
-- z (нормальное приближение): -0.08085
-- p (нормальное приближение): 0.5322
-- med J_c(none) − med J_c(short): -0.01063, ДИ 95% [-0.1964; 0.2954]
-- med J_c(long) − med J_c(none): 0.01777, ДИ 95% [-0.1265; 0.1352]
-- τ Кендалла между порядком конфигурации (short = 1, none = 2, long = 3) и J_c: -0.01556, ДИ 95% [-0.446; 0.433]
-- Вывод: H₀ не отвергается: p с поправкой Холма = 1 > α = 0.05. По этим данным нельзя утверждать, что J_c(short) < J_c(none) < J_c(long).
+- H₀: the distributions of J_c in the three configurations are identical
+- H₁: J_c(short) ≤ J_c(none) ≤ J_c(long), with at least one inequality strict
+- Test: Jonckheere–Terpstra, one-sided; α = 0.05
+- Observations (replications): short: 6, none: 6, long: 6
+- Statistic: J = 53
+- p-value: 0.554 (permutation, 10000 permutations)
+- Holm-adjusted p: 1
+- z (normal approximation): -0.08085
+- p (normal approximation): 0.5322
+- med J_c(none) − med J_c(short): -0.01063, 95% CI [-0.1964; 0.2954]
+- med J_c(long) − med J_c(none): 0.01777, 95% CI [-0.1265; 0.1352]
+- Kendall's τ between the configuration order (short = 1, none = 2, long = 3) and J_c: -0.01556, 95% CI [-0.446; 0.433]
+- Conclusion: H₀ is not rejected: Holm-adjusted p = 1 > α = 0.05. The data do not support the claim that J_c(short) < J_c(none) < J_c(long).
 
-**В1. σ лог-доходностей при J = J_fix**
+**A1. σ of log returns at J = J_fix**
 
-- H₀: распределения σ в трёх конфигурациях одинаковы
-- H₁: σ(long) ≤ σ(none) ≤ σ(short), хотя бы одно неравенство строгое
-- Тест: Джонкхира–Терпстры, односторонний; α = 0.05
-- Наблюдений (репликаций): short: 6, none: 6, long: 6
-- Статистика: J = 56
-- p-значение: 0.4461 (перестановочное, 10000 перестановок)
-- p с поправкой Холма: 1
-- z (нормальное приближение): 0.1617
-- p (нормальное приближение): 0.4358
-- med σ(short) / med σ(none): 0.9516, ДИ 95% [0.7453; 1.298]
-- med σ(none) / med σ(long): 1.018, ДИ 95% [0.806; 1.341]
-- Вывод: H₀ не отвергается: p с поправкой Холма = 1 > α = 0.05. По этим данным нельзя утверждать, что σ(long) < σ(none) < σ(short).
+- H₀: the distributions of σ in the three configurations are identical
+- H₁: σ(long) ≤ σ(none) ≤ σ(short), with at least one inequality strict
+- Test: Jonckheere–Terpstra, one-sided; α = 0.05
+- Observations (replications): short: 6, none: 6, long: 6
+- Statistic: J = 56
+- p-value: 0.4461 (permutation, 10000 permutations)
+- Holm-adjusted p: 1
+- z (normal approximation): 0.1617
+- p (normal approximation): 0.4358
+- med σ(short) / med σ(none): 0.9516, 95% CI [0.7453; 1.298]
+- med σ(none) / med σ(long): 1.018, 95% CI [0.806; 1.341]
+- Conclusion: H₀ is not rejected: Holm-adjusted p = 1 > α = 0.05. The data do not support the claim that σ(long) < σ(none) < σ(short).
 
-**В2. площадь петли гистерезиса A**
+**A2. area of the hysteresis loop A**
 
-- H₀: распределения A в конфигурациях short и none одинаковы
-- H₁: A(short) стохастически больше A(none)
-- Тест: Манна–Уитни, односторонний; α = 0.05
-- Наблюдений (репликаций): short: 3, none: 3
-- Статистика: U = 2
-- p-значение: 0.9 (точное)
-- p с поправкой Холма: 1
-- P(A_short > A_none) = U/(n₁n₂): 0.2222, ДИ 95% [0; 0.6667]
-- med A(short) − med A(none): -0.02712, ДИ 95% [-0.1173; 0.04773]
-- Вывод: H₀ не отвергается: p с поправкой Холма = 1 > α = 0.05. По этим данным нельзя утверждать, что A(short) стохастически больше A(none).
+- H₀: the distributions of A in the short and none configurations are identical
+- H₁: A(short) is stochastically larger than A(none)
+- Test: Mann–Whitney, one-sided; α = 0.05
+- Observations (replications): short: 3, none: 3
+- Statistic: U = 2
+- p-value: 0.9 (exact)
+- Holm-adjusted p: 1
+- P(A_short > A_none) = U/(n₁n₂): 0.2222, 95% CI [0; 0.6667]
+- med A(short) − med A(none): -0.02712, 95% CI [-0.1173; 0.04773]
+- Conclusion: H₀ is not rejected: Holm-adjusted p = 1 > α = 0.05. The data do not support the claim that A(short) is stochastically larger than A(none).
 
-При такой малой выборке выводы тестов ничего не значат: здесь проверяется только, что каждый шаг конвейера работает и выдаёт отчёт в нужной форме.
+With such a small sample the conclusions of the tests mean nothing: this only checks that every step of the pipeline works and produces a report in the required form.
 
-![Пилот](pilot.png)
+![Pilot](pilot.png)

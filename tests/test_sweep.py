@@ -266,7 +266,7 @@ def test_top_up_stops_with_a_warning_when_the_seed_stream_is_exhausted(capsys):
             for r in range(C.MAX_REP + 1) for j in range(4)]       # every replication failed everywhere
     tasks = rs.top_up_tasks(rows, ['short'], [C.BASE_SIZE], range(4), n_reps=3, n0=288, debug=True)
     assert tasks == []
-    assert 'исчерпан' in capsys.readouterr().out
+    assert 'exhausted' in capsys.readouterr().out
 
 
 def test_frozen_configuration_of_config_v1():

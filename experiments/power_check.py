@@ -80,19 +80,19 @@ def analyse(a1, a2, n_reps):
     near = none[np.abs(none['J'] - np.median(jc['none'])) <= 0.2 + 1e-9]
     row = {
         'a1': a1, 'a2': a2,
-        'κ (none, у перехода)': near['kappa'].median(),
-        'σ за шаг (none)': none['sigma'].median(),
+        'κ (none, near the transition)': near['kappa'].median(),
+        'σ per step (none)': none['sigma'].median(),
         'med J_c short': np.median(jc['short']), 'med J_c none': np.median(jc['none']),
         'med J_c long': np.median(jc['long']), 'SD J_c none': np.std(jc['none'], ddof=1),
-        'пики на краю': '/'.join(str(int(jc_tables[a]['edge'].sum())) for a in ARMS),
-        'упавших прогонов': int(sum(f['failed'].sum() for f in frames.values())),
+        'edge peaks': '/'.join(str(int(jc_tables[a]['edge'].sum())) for a in ARMS),
+        'failed runs': int(sum(f['failed'].sum() for f in frames.values())),
         'p (JT)': report.p_value,
     }
     for n in sorted({30, n_reps}):     # 30: the replications of the prereg; n_reps: as run here
         a, h = resampled_power(jc, n)
-        row[f'мощность, n={n}'] = f'{a:.2f} / {h:.2f}'
+        row[f'power, n={n}'] = f'{a:.2f} / {h:.2f}'
     a, h = resampled_power(jc, n_reps, arms=('short', 'none', 'none'))
-    row[f'мощность, только short, n={n_reps}'] = f'{a:.2f} / {h:.2f}'
+    row[f'power, short only, n={n_reps}'] = f'{a:.2f} / {h:.2f}'
     return row, report
 
 
@@ -119,7 +119,7 @@ def main():
         with open(runs_code_path, 'w') as f:
             f.write(code)
     wall = time.perf_counter() - t0
-    runs_code = open(runs_code_path).read().strip() if os.path.exists(runs_code_path) else 'не записан'
+    runs_code = open(runs_code_path).read().strip() if os.path.exists(runs_code_path) else 'not recorded'
 
     rows, reports = [], []
     for a1, a2 in settings:
@@ -130,40 +130,41 @@ def main():
     table.to_csv(os.path.join(OUT, 'power.csv'), index=False)
     print(table.to_string(index=False))
     write_doc(table, reports, args.reps, code, wall, runs_code)
-    print('сохранено: docs/power.md, results/power/')
+    print('saved: docs/power.md, results/power/')
 
 
 def write_doc(table, reports, n_reps, code, wall, runs_code=''):
     lines = [
-        '# Мощность главной гипотезы: проверка без дилеров', '',
-        f'Создано скриптом `experiments/power_check.py` {date.today():%d.%m.%Y}. Код анализа: {code}; '
-        f'код прогонов: {runs_code or code}. '
-        f'Машина: {platform.machine()}, {os.cpu_count()} ядер; счёт {wall / 60:.0f} мин.', '',
-        '## Метод', '',
-        'Дилеры влияют на стадность только через цену. По модели Фрея они умножают реакцию цены на поток '
-        'остальных агентов на M = 1/(1 + λΓ_book), и чартисты видят тренд в M раз сильнее. Это эмулируется без '
-        'дилеров: вес a2 ценового слагаемого в поле чартиста умножается на M — 1.25 для short (λ|Γ| = 0.2, '
-        'правило размера книги из prereg), 1 для none, 1/1.2 для long.', '',
-        f'Для каждой пары (a1, a2): полная сетка J из prereg (0–2, шаг 0.1), {n_reps} репликаций на «конфигурацию», '
-        f'{C.STEPS} шагов, burn-in {C.BURN_IN}; J_c и тест Джонкхира–Терпстры — тем же кодом, что в основном '
-        'анализе (`analysis/`). Сиды из отдельного потока, одинаковые для всех пар (a1, a2).', '',
-        'Мощность оценена повторной выборкой наблюдённых J_c (1000 выборок по n на конфигурацию, асимптотическое p). '
-        'Такая оценка оптимистична: она считает наблюдённый эффект истинным. Через «/» — доля отвержений при '
-        f'α = {C.ALPHA} и при α/3 = {C.ALPHA / 3:.4f} (худший случай поправки Холма для трёх гипотез). '
-        'Мощность при n = 30 — повторные выборки по 30 из всех посчитанных репликаций. Оценка по одной выборке '
-        'шумная: при 30 репликациях на другом наборе сидов она отличалась в разы, поэтому считается '
-        f'по {n_reps} репликациям.', '',
-        'κ — сила ценового канала: (a2/v1) × наклон регрессии лог-доходности на намагниченность чартистов, '
-        'медиана по прогонам none в пределах ±0.2 от медианы J_c. Ценовое слагаемое поля содержит κ·m, то есть '
-        'действует как добавка к глобальной связи a1.', '',
-        'Ни одного прогона с дилером здесь нет, поэтому это не взгляд на результат эксперимента. Эмуляция '
-        'предполагает, что эффект дилеров на чартистов полностью описывается M; на прогонах с дилерами это '
-        'проверяет проверка механизма: κ(short) > κ(none) > κ(long).', '',
-        'Столбец «только short» — сценарий, в котором короткая гамма действует по Фрею, а длинная не меняет '
-        'ценовой канал: выборка long берётся из none. Так ведут себя дилеры на отладочных прогонах с дилерами '
-        '(проверка механизма, `experiments/kappa_check.py`); этот столбец — реалистичная оценка, '
-        'столбцы «n = …» — оптимистичная.', '',
-        '## Результаты', '', md_table(table), '',
+        '# Power of the main hypothesis: a check without dealers', '',
+        f'Created by `experiments/power_check.py` on {date.today():%d.%m.%Y}. Analysis code: {code}; '
+        f'runs code: {runs_code or code}. '
+        f'Machine: {platform.machine()}, {os.cpu_count()} cores; computation {wall / 60:.0f} min.', '',
+        '## Method', '',
+        'Dealers affect herding only through the price. By the Frey model they multiply the price response to '
+        'the flow of the other agents by M = 1/(1 + λΓ_book), so the chartists see the trend M times stronger. '
+        'This is emulated without dealers: the weight a2 of the price term in the chartist field is multiplied by '
+        'M: 1.25 for short (λ|Γ| = 0.2, the book-size rule of the prereg), 1 for none, 1/1.2 for long.', '',
+        f'For every pair (a1, a2): the full J grid of the prereg (0–2, step 0.1), {n_reps} replications per '
+        f'"configuration", {C.STEPS} steps, burn-in {C.BURN_IN}; J_c and the Jonckheere–Terpstra test with the '
+        'same code as the main analysis (`analysis/`). Seeds come from a separate stream, the same for all pairs '
+        '(a1, a2).', '',
+        'Power is estimated by resampling the observed J_c (1000 samples of n per configuration, asymptotic p). '
+        'This estimate is optimistic: it takes the observed effect as the true one. The two values separated by '
+        f'"/" are the shares of rejections at α = {C.ALPHA} and at α/3 = {C.ALPHA / 3:.4f} (the worst case of the '
+        'Holm correction for three hypotheses). Power at n = 30 comes from resamples of 30 out of all computed '
+        'replications. An estimate from a single sample is noisy: with 30 replications on another set of seeds '
+        f'it differed several-fold, so it is computed from {n_reps} replications.', '',
+        'κ is the strength of the price channel: (a2/v1) × the slope of the regression of the log return on the '
+        'chartist magnetisation, the median over the none runs within ±0.2 of the median J_c. The price term of '
+        'the field contains κ·m, so it acts as an addition to the global coupling a1.', '',
+        'No run here has a dealer, so this is not a look at the outcome of the experiment. The emulation assumes '
+        'that the dealers\' effect on the chartists is fully described by M; on runs with dealers this is checked '
+        'by the mechanism check: κ(short) > κ(none) > κ(long).', '',
+        'The column "short only" is the scenario in which short gamma acts as the Frey model predicts and long '
+        'gamma leaves the price channel unchanged: the long sample is taken from none. This is how the dealers '
+        'behave in the debug runs with dealers (mechanism check, `experiments/kappa_check.py`); this column is '
+        'the realistic estimate, the columns "n = …" the optimistic one.', '',
+        '## Results', '', md_table(table), '',
     ]
     for a1, a2, r in reports:
         lines += [f'### a1 = {a1:g}, a2 = {a2:g}', '', r.to_markdown(), '']

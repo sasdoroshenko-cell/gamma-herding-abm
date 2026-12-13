@@ -178,7 +178,7 @@ def run_tasks(tasks, path, workers=None, progress=True) -> list:
                 f.flush()
                 out.append(row)
                 if progress:
-                    print(f"  {i}/{len(todo)} петель, {time.perf_counter() - t0:.0f} с", flush=True)
+                    print(f"  {i}/{len(todo)} loops, {time.perf_counter() - t0:.0f} s", flush=True)
         finally:
             if pool is not None:
                 pool.close()
@@ -193,7 +193,7 @@ def hysteresis(configs, n_reps, n0, path, workers=None, size_index=C.BASE_SIZE, 
         return make_task(config, size_index, rep, n0, grid, burn_in, level_steps, discard, debug)
 
     tasks = [task(c, rep) for c in configs for rep in range(n_reps)]
-    print(f"{len(tasks)} петель в плане, файл {os.path.relpath(path, ROOT)}")
+    print(f"{len(tasks)} loops planned, file {os.path.relpath(path, ROOT)}")
     run_tasks(tasks, path, workers)
     for _ in range(max_rounds):
         rows = read_rows(path)
@@ -204,7 +204,7 @@ def hysteresis(configs, n_reps, n0, path, workers=None, size_index=C.BASE_SIZE, 
             rep = n_reps
             while ok < n_reps:
                 if rep > C.MAX_REP:
-                    print(f"  ВНИМАНИЕ: {c}: поток сидов исчерпан, готовых петель {ok} из {n_reps}")
+                    print(f"  WARNING: {c}: seed stream exhausted, {ok} of {n_reps} loops finished")
                     break
                 if rep not in mine:
                     extra.append(task(c, rep))
@@ -212,7 +212,7 @@ def hysteresis(configs, n_reps, n0, path, workers=None, size_index=C.BASE_SIZE, 
                 rep += 1
         if not extra:
             break
-        print(f"замены прерванных петель: {len(extra)}")
+        print(f"replacements of failed loops: {len(extra)}")
         run_tasks(extra, path, workers)
     return read_rows(path)
 
@@ -246,12 +246,12 @@ def main():
     t0 = time.perf_counter()
     rows = hysteresis(args.configs, n_reps, n0, path, args.workers, grid=grid, level_steps=level_steps,
                       discard=discard, debug=debug)
-    print(f"готово за {time.perf_counter() - t0:.0f} с")
+    print(f"done in {time.perf_counter() - t0:.0f} s")
     for c in args.configs:
         mine = [r for r in rows if r['config'] == c]
         areas = [float(r['area']) for r in mine if r['failed_at'] == '']
-        print(f"  {c:5s}: петель {len(mine)}, прервано {sum(r['failed_at'] != '' for r in mine)}, "
-              f"медиана площади {np.median(areas) if areas else float('nan'):.3f}")
+        print(f"  {c:5s}: {len(mine)} loops, {sum(r['failed_at'] != '' for r in mine)} failed, "
+              f"median area {np.median(areas) if areas else float('nan'):.3f}")
 
 
 if __name__ == '__main__':
