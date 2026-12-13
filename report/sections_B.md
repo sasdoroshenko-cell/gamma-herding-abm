@@ -1,6 +1,6 @@
 # Sections by member B for the joint report
 
-Updated on 8 December 2026. Calibration numbers come from the reproducible computations in the
+Updated on 13 December 2026. Calibration numbers come from the reproducible computations in the
 [calibration notes](../docs/calibration.md); F10 uses the full experiment summary under `config-v1`.
 The text refers to Amendment 1: a1 = 0.6, a2 = 30,
 v1 = 0.1. The values of J_ref, J_fix and n₀ were confirmed in the prereg change log on 2 December 2026.
@@ -56,7 +56,13 @@ almost entirely from kurtosis. Volatility clustering is reproduced qualitatively
 strength remains below the target. Figure F1 compares the ACFs and Figure F2 the distributions on the
 original and standardized scales. The band in F1 shows the spread across runs, not a confidence interval.
 
-Kurtosis is unstable: its median is 4.484757, the standard deviation across runs 16.044089 and the range
+The minimum quote of one lot is the lower grid boundary. The search establishes the best tested
+combination only. The selected_recheck stage reuses grid seeds 0–9. The separate validation uses
+replications 30–59. The empirical target also depends heavily on March 2020. Excluding returns dated
+in that month after computing daily log returns reduces excess kurtosis from 15.72 to 3.82.
+We retained the full period for calibration.
+
+Simulated excess kurtosis varies substantially: its median is 4.484757, the standard deviation across runs 16.044089 and the range
 0.439292–64.698504. Matching the means therefore does not mean that a typical run reproduces the tails of
 real returns. The check on new seeds measures robustness to the model's randomness; it is not an
 out-of-sample check on a new market period. Files F1/F2 and the table of moments are in `docs/`.
@@ -70,6 +76,13 @@ r = q = 0.0005 the gamma of one straddle is 0.458991 lots per price unit. Hence
 `n₀ = 0.2/(λ Γ_straddle) = 241.9054`, which rounds to the nearest multiple of 12 as **240**. The resulting
 λ|Γ| = 0.198425 is close to the target 0.2. Had the team changed the final J_ref, the calculation would
 have been repeated at it without re-optimising the parameters.
+
+The frozen estimate subtracts the full-run mean spread from sampled FVS values. Using spreads
+at the same observation times gives λ ≈ 0.001863 and still rounds to 240 straddles. FVS measures
+the cost of walking both sides of the book. In a separate diagnostic, the immediate midpoint
+response per lot to a buy order was about 41%, 30% and 21% of the corresponding FVS slope for
+10, 20 and 50 lots. At the F10 base short gamma of −77.23, varying λ from 0.0010 to 0.0024
+moves M from 1.084 to 1.228. This range illustrates sensitivity to the impact measure.
 
 At the preliminary J_fix = 1.1, 30 debug runs were made for each of short, none and long. No run failed.
 The median κ values were 0.174268, 0.168298 and 0.118545; the correlation of the hedge flow with the
@@ -134,15 +147,32 @@ in λ or the plug-in gamma and are not simultaneous intervals over the five size
 | 2 | 480 | 1.446 | 0.752 [0.638; 0.988] | 0.761 | 0.901 [0.691; 1.163] |
 | 4 | 960 | 2.015 | 1.562 [1.163; 2.141] | 0.599 | 1.040 [0.811; 1.296] |
 
-**Conclusion.** At n₀ the short-gamma prediction of 1.162 is close to the observed ratio of 1.180,
-but the interval also includes one, so this point does not establish amplification. Across sizes the
-observed response is not monotone. The clearest discrepancy is at **2n₀**: Frey predicts amplification
-by 1.446, whereas the observed ratio is 0.752 [0.638; 0.988], in the opposite direction. At **4n₀**,
-short gamma raises the observed ratio to 1.562 [1.163; 2.141], and the larger prediction of 2.015
-lies inside the interval. For long gamma every observed interval includes one; at 4n₀ the predicted
-strong damping, M=0.599, lies below the interval [0.811; 1.296]. Thus the local multiplier is a useful
-mechanistic benchmark but does not reliably reproduce the magnitude or the ordering of volatility
-effects across book sizes. Agreement at individual sizes does not validate it across the experiment.
+**Sensitivity to the control sample.** F10 uses 30 separate control runs at each size.
+With empty books the control mechanism is identical across sizes. As a post hoc check we keep
+each group of 30 dealer runs and pool the 150 controls. We independently resample runs within
+each dealer group and the common pool, using the same resampled denominator across comparisons.
+The table reports median ratios and pointwise 95% percentile intervals from 10,000 draws
+(seed 20261213, run `python -m frey.sensitivity`).
+
+| Straddles | Short / pooled none | Long / pooled none |
+|---|---|---|
+| 60 | 1.149 [0.965, 1.350] | 0.968 [0.841, 1.295] |
+| 120 | 0.991 [0.891, 1.207] | 0.893 [0.792, 1.149] |
+| 240 | 1.048 [0.845, 1.522] | 0.928 [0.769, 1.105] |
+| 480 | 0.830 [0.757, 1.034] | 0.994 [0.815, 1.217] |
+| 960 | 1.668 [1.258, 2.217] | 1.111 [0.885, 1.347] |
+
+**Conclusion.** At 240 straddles the original short ratio of 1.180 is close to M = 1.162.
+Pooling moves it to 1.048. Both intervals include one. At 480 straddles the model predicts
+1.446, while the original estimate is 0.752 [0.638, 0.988]. With pooled controls the estimate
+is 0.830 [0.757, 1.034]. The evidence for a reduction therefore depends on the control sample.
+At 960 straddles both short intervals lie above one. Every long interval includes one under
+both specifications. The short response is non-monotone across sizes.
+
+The local formula assumes that all hedge adjustments occur within the same price move.
+Dealers in the simulation respond to past moves. Feedback can accumulate over successive steps,
+so M may better describe a cumulative response over several steps. A one-step volatility ratio
+alone cannot establish that longer-horizon prediction.
 
 F10 is exploratory (prereg section 6), outside the MH/A1/A2 Holm family. The intervals above are
 descriptive pointwise comparisons, not new corrected hypothesis tests or a formal goodness-of-fit test
