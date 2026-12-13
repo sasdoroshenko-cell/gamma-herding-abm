@@ -33,21 +33,21 @@ repeat them.
 
 ---
 
-## Slide 9. MH: dealer gamma does not shift the critical coupling
+## Slide 9. The main test did not detect the predicted J_c order
 
 ![F4](figures/F4_chi.png) ![F6](figures/F6_jc.png)
 
 | **p = 0.639** | **0.080** | **−0.106** | **0.124** |
 |---|---|---|---|
-| Jonckheere–Terpstra, J = 5268; Holm-adjusted p = 1 | med J_c(none) − med J_c(short), 95% CI [−0.013; 0.180] | med J_c(long) − med J_c(none), 95% CI [−0.178; 0.049]: opposite sign | smallest shift the test detects with 80% power |
+| Jonckheere–Terpstra, J = 5268; Holm-adjusted p = 1 | med J_c(none) − med J_c(short), 95% CI [−0.013; 0.180] | med J_c(long) − med J_c(none), 95% CI [−0.178; 0.049]: opposite sign | approximate shift for 80% power at unadjusted α = 0.05 |
 
 > **Speech (≈ 60 s).** The main hypothesis: short gamma lowers the critical coupling, long gamma raises it.
 > J_c is where the susceptibility chi, the variance of the herding order parameter, peaks. On the left, the
 > mean chi curves of the three configurations lie on top of each other, inside the band of the runs without
 > dealers. On the right, J_c of every replication: the boxes overlap. The Jonckheere–Terpstra test for the
-> predicted order gives p = 0.639, and 1 after Holm. Short gamma does lower the median by 0.08, but the
-> interval includes zero, and long gamma lowers it too instead of raising it. With 60 replications the test
-> detects shifts from 0.124, so a small effect is not excluded, but there is none of a detectable size.
+> predicted order gives p = 0.639, and 1 after Holm. The median in the short sample is lower by 0.080.
+> The long-gamma estimate has the opposite sign to the prediction. Both intervals include zero. A normal
+> approximation gives a shift of 0.124 for 80% power at unadjusted α = 0.05.
 
 ---
 
@@ -81,7 +81,7 @@ A2: no sign that short gamma makes the transition more abrupt.
 
 ---
 
-## Slide 11. Sensitivity (exploratory): larger books do not change the picture
+## Slide 11. Sensitivity to the size of the dealer book
 
 ![F9](figures/F9_sensitivity.png)
 
@@ -100,10 +100,9 @@ peak at the edge of the grid.
 
 > **Speech (≈ 45 s).** Is the effect hidden at our book size? The sensitivity analysis repeats the main
 > comparison for five book sizes, from a quarter of n0 to four times n0, with 30 replications each.
-> Negative values are in the predicted direction. No size gives a significant shift, and the shift does
-> not grow with the Frey multiplier. Only at four times n0, where M is almost 2, the shift of −0.10 comes
-> close, with p = 0.072, uncorrected; and there six of the thirty short replications peak at the edge of
-> the grid. So a larger book does not change the conclusion.
+> Negative values are in the predicted direction. The estimated shifts do not grow steadily as the Frey
+> multiplier increases. All five intervals include zero. At the largest book, six of thirty short-gamma
+> replications peak at the edge of the grid.
 
 ---
 
@@ -112,16 +111,16 @@ peak at the edge of the grid.
 | The tests | The mechanism | Why it is not detected |
 |---|---|---|
 | Holm-adjusted p: MH 1, A1 0.498, A2 1 | Short gamma strengthens the price channel: 1.10 [1.01; 1.26], Frey 1.17 | Dealers trade about 11% of the aggressive volume |
-| Shift of J_c 0.080, below the detectable 0.124 | Median σ up by a factor of 1.19 (not significant) | M = 1.17 instead of the designed 1.25 |
+| Estimated shift of J_c 0.080, compared with 0.124 for 80% power | Median σ ratio 1.19 [0.94; 1.44] | M = 1.17 compared with the design target of 1.25 |
 | Same result without the 4 of 180 peaks at the grid edge | Long gamma does not mirror short gamma | J_c varies across replications with SD 0.21–0.28 |
 
-**Not detected is not the same as no effect.** A shift of 0.080 would need about 145 replications per
-configuration. Limitations: one model and one calibration, and the price channel exists only with a₂ = 30.
+The data are compatible with a small shift. The same power approximation suggests about 145 replications
+per configuration for a shift of 0.080. The results use one model and one calibration, with the price
+channel strengthened under amendment 1 (a₂ = 30).
 
 > **Speech (≈ 50 s).** To sum up. None of the three pre-registered hypotheses is supported, with or without
 > the Holm correction. The mechanism is there: short gamma strengthens the price channel by 10 percent,
-> close to Frey's 17, and raises volatility by 19 percent, but long gamma does not mirror it. The effect on
-> J_c is too small to detect: the dealers trade about 11 percent of the volume, the multiplier is 1.17
-> instead of the designed 1.25, and J_c varies between replications with a standard deviation of about a
-> quarter. So the right wording is "not detected": a shift of 0.08 would need about 145 replications per
-> configuration. Thank you.
+> close to Frey's 17. The estimated median volatility ratio is 1.19, with an interval that includes one.
+> Dealers account for about eleven percent of aggressive volume and J_c varies substantially across
+> replications. Under our power approximation, a shift of 0.08 would need about 145 replications per
+> configuration. The evidence leaves small effects open. Thank you.

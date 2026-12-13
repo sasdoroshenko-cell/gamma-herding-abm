@@ -4,7 +4,7 @@ Final project in Financial Mathematics (HSE, Faculty of Computer Science): how t
 
 The model builds on the agent-based model from A's coursework (hypothesis 1, branch `hypothesis-1-phase-transition`).
 
-**Language.** The report sections in `report/`, the figures and this README are in English. The working notes in `docs/` (pre-registration, pilot, power check, calibration log, parameter table) and some code comments are in Russian; `docs/prereg_EN.md` is an English translation of the pre-registration.
+**Language.** The report sections in `report/`, the results figures, the pilot, the power check and the mechanism check are in English. The original pre-registration and calibration log are in Russian. See `docs/prereg_EN.md` for the English translation of the pre-registration.
 
 ## Environment
 

@@ -218,8 +218,9 @@ def write_doc(args, code, grid, n0, df, h, probe, sweep_wall, hyst_wall, probe_w
         'Book-size probe (does the market survive a large dealers\' book):', '', md_table(probe_fail), '',
         '## The pipeline on the pilot data', '',
         f'J_fix by the rule of the prereg (the smallest grid point where mean |m| without dealers ≥ 0.8): {j_fix:g}; '
-        f'J_ref (the largest point where it is ≤ 0.3): {j_ref:g}. Computed on the uncalibrated model and a coarse '
-        'grid; the final values come after calibration.', '',
+        f'J_ref (amendment 1: the largest grid point left of the χ peak where χ is at most half its maximum): '
+        f'{j_ref:g}. Computed on the uncalibrated model and a coarse grid; the final values come after '
+        'calibration.', '',
     ]
     for r in reports:
         lines += [r.to_markdown(), '']
